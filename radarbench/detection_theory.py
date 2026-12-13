@@ -345,8 +345,13 @@ def probability_of_detection(snr_db, pfa, n_pulses: int = 1, swerling: int = 0,
         ``2N/(2N-1)`` for case 4 (exact at N = 1; within ~0.012 in Pd of Monte Carlo
         for N = 2..8).
 
-    Returns a float, or an array broadcast over ``snr_db`` and ``pfa``.
+    Returns
+    -------
+    float or ndarray
+        Pd; an array broadcast over ``snr_db`` and ``pfa``.
 
+    Notes
+    -----
     Example: a steady target at 13.2 dB single-pulse SNR with Pfa = 1e-6 is
     detected 90 % of the time; a Swerling 1 target at the same average SNR only
     about 53 % of the time (exactly ``Pfa^(1/(1+snr))`` for one pulse).

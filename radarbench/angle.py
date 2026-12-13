@@ -918,6 +918,8 @@ def crb_angle_deg(positions, wavelength: float, angles_deg, snr_db, n_snapshots:
         ``diag(10**(snr_db/10))``. A singular one (coherent sources) is allowed
         for the deterministic model only if it stays full rank.
 
+    Notes
+    -----
     First principles: the phase across the array is ``k x_n sin(theta)``. A small
     change of angle changes element ``n``'s phase in proportion to its position;
     noise hides small phase changes, so the bound is

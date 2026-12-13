@@ -55,7 +55,7 @@ serial = ["pyserial>=3.5"]                          # live TI mmWave / OmniPreSe
 fast = ["numba>=0.59"]                              # JIT-compiled OS-CFAR + SAR backprojection (radarbench.accel)
 ml = ["torch>=2.0"]                                 # optional PyTorch Dataset / tiny CNN in radarbench.ml
 all = ["radarbench[studio,plot,hdf5,ros,serial,fast,ml]"]
-test = ["pytest>=7", "matplotlib>=3.5", "h5py>=3.0"]
+test = ["pytest>=7", "matplotlib>=3.5", "h5py>=3.0", "scipy>=1.9"]  # scipy: independent reference values in the review tests
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5", "mkdocstrings[python]>=0.26", "mkdocs-gen-files>=0.5",
         "mkdocs-literate-nav>=0.6"]
 notebooks = ["nbformat>=5.7", "nbclient>=0.7", "ipykernel>=6", "matplotlib>=3.5"]  # build + run the Colab notebooks

@@ -215,6 +215,8 @@ class NLFMPulse(Pulse):
     iterations : spectral-correction passes (see ``_nlfm_phase_table``); 0 = pure
         stationary-phase design
 
+    Notes
+    -----
     Costs: the main lobe is as wide as the window's (resolution ~1.3-1.5x
     ``c / 2B``), sidelobes approach the window's only for TB >~ 100, and the
     sidelobes rise with Doppler (less Doppler tolerant than LFM).
