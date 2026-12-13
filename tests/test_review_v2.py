@@ -15,7 +15,10 @@ import os
 import re
 import subprocess
 import sys
-import tomllib
+try:
+    import tomllib  # stdlib from Python 3.11
+except ModuleNotFoundError:  # Python 3.10
+    tomllib = None
 import warnings
 from pathlib import Path
 
@@ -289,6 +292,8 @@ def test_ci_workflows_parse_and_every_job_has_a_runner_and_pinned_actions():
 
 
 def test_studio_cli_flags_used_by_ci_exist():
+    if tomllib is None:
+        pytest.skip("tomllib needs Python 3.11+")
     cfg = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     target = next(iter(cfg["project"]["scripts"].values()))
     mod_name, func = target.split(":")
