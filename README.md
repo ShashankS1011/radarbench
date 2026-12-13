@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/img/brand/logo_pixel.png" alt="RadarForge logo: Blip the pixel robot with a radar dish and a forge hammer" width="720">
+</p>
+
 # RadarForge — OpenCV for radar
 
 RadarForge is an open-source radar signal-processing toolkit in pure Python and
@@ -252,6 +256,16 @@ with velocity verified alongside range. Development was AI-assisted.
 The test suite and the "verified behaviour" table above say exactly what has
 been checked; nothing has yet been tested on real radar hardware. Bug reports
 and reviews are very welcome.
+
+## Meet Blip
+
+<img src="docs/img/brand/blip_mascot.png" alt="Blip, the RadarForge mascot" width="128" align="right">
+
+Blip is RadarForge's mascot: a little forge robot with a radar dish for a
+head, a screen for a face and a blacksmith's hammer, because RadarForge is
+where radar processing gets forged. The logo, icon and social card are in
+[docs/img/brand](docs/img/brand) and are covered by the same MIT license as
+the code.
 
 ## Acknowledgements
 
