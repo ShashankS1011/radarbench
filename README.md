@@ -2,11 +2,11 @@
   <img src="docs/img/brand/radarbench_logo.png" alt="RadarBench logo: Blip the pixel robot at a lab bench with a wrench and an oscilloscope" width="720">
 </p>
 
-# RadarBench — OpenCV for radar
+# RadarBench — open-source radar toolkit
 
 RadarBench is an open-source radar signal-processing toolkit in pure Python and
-NumPy. Like OpenCV does for images, it gives you a large set of small,
-independent, tested building blocks behind one consistent function-style API
+NumPy. It gives you a large set of small, independent, tested building
+blocks behind one consistent function-style API
 — waveforms, FFT processing, CFAR detection, angle finding, point clouds,
 tracking, micro-Doppler, SAR — plus ready-made pipelines, readers for real
 radars, and **RadarBench Studio**, a desktop app for A/B testing a new
@@ -104,31 +104,31 @@ tutorial in your browser with nothing to install (the notebooks in
 
 ## Module map
 
-| Module | What's in it | OpenCV analogue |
-|---|---|---|
-| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | core |
-| `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | imgproc |
-| `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths | features2d |
-| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | — |
-| `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN | `[ml]` for PyTorch |
-| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) | features2d |
-| `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | — |
-| `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter | video (tracking) |
-| `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers | ml |
-| `sar` | synthetic-aperture imaging by backprojection | — |
-| `ambiguity` | staggered-PRF unwrapping, ambiguity function | — |
-| `calibration` | receive-channel calibration from a reference target | calib3d |
-| `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type | — |
-| `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N | — |
-| `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) | — |
-| `pipeline` | `RadarPipeline`: raw frame → detections, with pluggable stages | — |
-| `registry` | register your own clutter / CFAR / angle / detection-filter stage | — |
-| `bench` | score a chain against truth (Pd, false alarms, range / velocity / angle RMSE), A/B compare | — |
-| `metrics` | match detections and tracks to truth; range, velocity and angle errors | — |
-| `devices` | adapters for real radars and datasets (see below) | videoio / imgcodecs |
-| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | videoio |
-| `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks | highgui |
-| `studio` | RadarBench Studio desktop app (A/B testing) | — |
+| Module | What's in it |
+|---|---|
+| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` |
+| `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler |
+| `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths |
+| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns |
+| `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN (needs the `[ml]` extra) |
+| `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) |
+| `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export |
+| `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter |
+| `microdoppler` | spectrograms, drone/bird/person/vehicle models with measured parameters, features, classifiers |
+| `sar` | synthetic-aperture imaging by backprojection |
+| `ambiguity` | staggered-PRF unwrapping, ambiguity function |
+| `calibration` | receive-channel calibration from a reference target |
+| `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type |
+| `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N |
+| `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) |
+| `pipeline` | `RadarPipeline`: raw frame → detections, with pluggable stages |
+| `registry` | register your own clutter / CFAR / angle / detection-filter stage |
+| `bench` | score a chain against truth (Pd, false alarms, range / velocity / angle RMSE), A/B compare |
+| `metrics` | match detections and tracks to truth; range, velocity and angle errors |
+| `devices` | adapters for real radars and datasets (see below) |
+| `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture |
+| `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks |
+| `studio` | RadarBench Studio desktop app (A/B testing) |
 
 ---
 
@@ -250,8 +250,8 @@ plug-ins in `examples/plugins/`. See [CONTRIBUTING.md](https://github.com/fahmed
 
 ## How it was made
 
-RadarBench is Fahim Ahmed's project. He defined what it should be ("OpenCV for
-radar"), which radars and recordings it must work with, the conventions it
+RadarBench is Fahim Ahmed's project. He defined what it should be (an open-source
+radar toolkit for learning and testing radar processing), which radars and recordings it must work with, the conventions it
 follows, and the standard it is held to: every result checked against physics,
 with velocity verified alongside range. Development was AI-assisted.
 

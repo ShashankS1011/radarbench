@@ -3,7 +3,7 @@
 #   mkdocs serve            # live preview at http://127.0.0.1:8000
 #   mkdocs build --strict   # what CI runs; warnings (broken links...) fail the build
 site_name: RadarBench
-site_description: "OpenCV for radar: an open-source Python radar toolkit, explained from first principles."
+site_description: "RadarBench: an open-source Python radar toolkit, explained from first principles."
 site_author: Fahim Ahmed
 site_url: https://fahmeddd.github.io/radarbench/
 repo_url: https://github.com/fahmeddd/radarbench

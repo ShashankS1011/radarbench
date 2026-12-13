@@ -10,7 +10,7 @@ name = "radarbench"
 # The version lives in ONE place, radarbench/__init__.py (__version__ = "x.y.z").
 # setuptools reads it from there at build time, so the package and PyPI can never disagree.
 dynamic = ["version"]
-description = "OpenCV for radar: an open-source Python toolkit for pulsed, FMCW, MIMO and CW radars: simulation, processing, CFAR, beamforming, 3-D point clouds, micro-Doppler, SAR, tracking, device readers and the Studio A/B workbench."
+description = "Open-source radar toolkit: a Python toolkit for pulsed, FMCW, MIMO and CW radars: simulation, processing, CFAR, beamforming, 3-D point clouds, micro-Doppler, SAR, tracking, device readers and the Studio A/B workbench."
 readme = "README.md"
 license = "MIT"                 # SPDX licence expression
 license-files = ["LICENSE"]

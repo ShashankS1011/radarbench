@@ -1,4 +1,4 @@
-"""Physics checks for the OpenCV-style building blocks and the coffee-can radar."""
+"""Physics checks for the building blocks and the coffee-can radar."""
 
 import numpy as np
 import pytest

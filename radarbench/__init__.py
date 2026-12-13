@@ -1,6 +1,6 @@
-"""radarbench — an open-source radar toolkit in pure NumPy: "OpenCV for radar".
+"""radarbench — an open-source radar toolkit in pure NumPy.
 
-Like OpenCV, it is a large set of independent building blocks with one
+It is a large set of independent building blocks with one
 consistent, function-style API, plus ready-made pipelines and device support:
 
     import radarbench as orad
@@ -10,28 +10,28 @@ consistent, function-style API, plus ready-made pipelines and device support:
     hits   = orad.ca_cfar_2d(orad.noncoherent_power(rd))
     result = orad.RadarPipeline(radar).process(raw)  # ... or the whole chain
 
-Module map (OpenCV analogue in brackets)
----------------------------------------
-waveforms     radar types: FMCW, TDMMIMO, Pulsed (+ pulse codes), CWDoppler; arrays [core]
-processing    windows (Hann..Taylor, Chebyshev, Kaiser), clutter notch, MTI, Doppler [imgproc]
-cfar          CA / OS / GO / SO detectors with exact thresholds [feature detection]
+Module map
+----------
+waveforms     radar types: FMCW, TDMMIMO, Pulsed (+ pulse codes), CWDoppler; arrays
+processing    windows (Hann..Taylor, Chebyshev, Kaiser), clutter notch, MTI, Doppler
+cfar          CA / OS / GO / SO detectors with exact thresholds
 angle         steering, Bartlett, MVDR, MUSIC, ESPRIT, source counting, beam patterns
 detection     peak grouping, sub-bin interpolation, Detection objects
 pointcloud    3-D clouds, accumulation, DBSCAN, PCD/CSV export
-microdoppler  spectrograms, measured target models, features, classifiers [ml]
-tracking      EKF multi-target tracker, alpha-beta filter [video/tracking]
+microdoppler  spectrograms, measured target models, features, classifiers
+tracking      EKF multi-target tracker, alpha-beta filter
 sar           synthetic-aperture imaging by backprojection
 ambiguity     staggered-PRF unwrapping, ambiguity function
 calibration   receive-channel calibration from a reference target [calib3d]
 budget        radar equation, noise, processing gain, Pd/Pfa
 simulate      synthetic data for every radar type
-datasets      readers: raw binary, TI DCA1000, labelled features, point-cloud CSV [imgcodecs]
+datasets      readers: raw binary, TI DCA1000, labelled features, point-cloud CSV
 coffeecan     the MIT coffee-can radar: WAV reader, Doppler, RTI and SAR modes
 metrics       range / velocity / angle errors against truth
 pipeline      RadarPipeline: raw dwell -> detections (pluggable stages)
 registry      stage registry: plug in your own clutter filter / CFAR / angle / post-filter
 bench         score a chain against truth (Pd, false alarms, range/velocity/angle RMSE), A/B compare
-plotting      maps, spectrograms, point clouds, tracks, SAR images [highgui]
+plotting      maps, spectrograms, point clouds, tracks, SAR images
 """
 
 from . import (ambiguity, angle, budget, calibration, cfar, coffeecan, datasets, detection, detection_theory, metrics, ml,

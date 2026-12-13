@@ -12,7 +12,7 @@ license: MIT
 repository-code: "https://github.com/fahmeddd/radarbench"
 url: "https://fahmeddd.github.io/radarbench/"
 abstract: >-
-  RadarBench is "OpenCV for radar": a Python toolkit for pulsed, FMCW and CW
+  RadarBench is an open-source Python toolkit for pulsed, FMCW and CW
   radar covering simulation, signal processing, CFAR detection, angle finding,
   point clouds, tracking, micro-Doppler, SAR and readers for real radars, plus
   RadarBench Studio for A/B testing new algorithms. Created by Fahim Ahmed;

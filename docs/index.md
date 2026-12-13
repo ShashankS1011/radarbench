@@ -1,6 +1,6 @@
 # RadarBench
 
-**OpenCV for radar.** RadarBench is an open-source radar signal-processing
+**Open-source radar toolkit.** RadarBench is a radar signal-processing
 toolkit in pure Python and NumPy: small, tested building blocks for every
 step from raw ADC samples to tracked objects, readers for real radars, and a
 desktop app (Studio) for testing whether a new algorithm is really better.
