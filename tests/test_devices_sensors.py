@@ -3,7 +3,7 @@
 Every byte/text vector is built here from the documented format (not with the
 adapters' own writers, except where noted as a round trip), decoded through
 the public adapter API, and checked exactly. For the raw-data sensors a
-target is simulated with radarforge, encoded in the device format, decoded, run
+target is simulated with radarbench, encoded in the device format, decoded, run
 through RadarPipeline, and its range AND velocity are checked against truth.
 """
 
@@ -18,12 +18,12 @@ import types
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge.devices import get_device, list_devices, open_recording
-from radarforge.devices import acconeer as A
-from radarforge.devices import infineon as I
-from radarforge.devices import omnipresense as O
-from radarforge.waveforms.base import C
+import radarbench as orad
+from radarbench.devices import get_device, list_devices, open_recording
+from radarbench.devices import acconeer as A
+from radarbench.devices import infineon as I
+from radarbench.devices import omnipresense as O
+from radarbench.waveforms.base import C
 
 
 def strongest(res):
@@ -261,7 +261,7 @@ def test_bgt60_fifo_order_exact(tmp_path):
 def test_bgt60_offset_removal_no_ghost(tmp_path):
     """High-SNR target whose beat is not bin-centred: per-chirp mean removal would put a ghost at 0 m
     with negated velocity; the per-receiver constant must not."""
-    from radarforge import FMCW
+    from radarbench import FMCW
     cfg = {"start_frequency_Hz": 60e9, "end_frequency_Hz": 60.5e9, "sample_rate_Hz": 2e6, "num_samples": 128,
            "num_chirps": 64, "rx_mask": 1, "chirp_repetition_time_s": 3e-4, "frame_repetition_time_s": 0.05}
     wf = I.bgt60_waveform(cfg)
@@ -374,7 +374,7 @@ def test_ops_plain_lines_exact():
     r = p("1.23")
     assert r["kind"] == "speed" and r["values_si"] == [1.23] and _vel(r) == [-1.23]
     assert math.isnan(r["detections"][0].range)  # CW: no range
-    assert _vel(p("-0.50")) == [0.5]  # outbound (negative) -> receding (+) in radarforge
+    assert _vel(p("-0.50")) == [0.5]  # outbound (negative) -> receding (+) in radarbench
     assert p('"mps",2.5')["values_si"] == [2.5]
     r = p('"mph",10')
     assert r["values_si"] == [pytest.approx(4.4704)] and r["unit"] == "mph"

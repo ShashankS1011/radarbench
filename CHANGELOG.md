@@ -8,11 +8,36 @@ only fix bugs.
 
 ## [Unreleased]
 
+### Changed
+- **Renamed from RadarForge to RadarBench** (package `radarbench`, repo `fahmeddd/radarbench`). Recordings
+  saved under the previous names still open.
+
+### Added
+- `detection_theory`: exact detection probability for Swerling 0–4 targets
+  (coherent and non-coherent integration), ROC curves, required SNR (exact and
+  Shnidman), integration and fluctuation loss, binary M-of-N integration.
+- `budget`: maximum detection range per target type from the detectability factor.
+- `angle`: beamscan, diagonal-loading control, root-MUSIC, unitary ESPRIT (1-D/2-D), IAA, spatial smoothing,
+  ML refinement, Cramér–Rao bound; new pipeline angle stages; golden-section peak refinement.
+- `ml`: labelled datasets with seeded splits, .npz export and optional PyTorch support (`[ml]` extra).
+- New waveforms (phase codes, stepped frequency, NLFM, PMCW, mismatched filters); native and SigMF
+  recordings can store them.
+- `FMCW.chirps_reversed`: keeps range-Doppler coupling correct when an adapter reverses chirp order.
+
+### Fixed
+- Recordings written under the project's previous package name open again (native and SigMF).
+- Flipping the Doppler sign no longer shifts range by the range-Doppler coupling term.
+- Velocity uncertainty inside the clutter notch now uses the true correlated-noise covariance
+  (it was 15–20 % too large).
+
+### Changed
+- `budget.albersheim_snr_db` docstring now states its measured error against the exact result.
+
 ## [0.3.0] - first public release
 
 The project was developed privately under the name **openrad** and is published as
-**RadarForge** (`pip install radarforge`, `import radarforge`). There is no separate
-`openrad` package on PyPI; if you used a private copy, replace `openrad` with `radarforge`
+**RadarBench** (`pip install radarbench`, `import radarbench`). There is no separate
+`openrad` package on PyPI; if you used a private copy, replace `openrad` with `radarbench`
 in your imports.
 
 ### Added
@@ -37,10 +62,10 @@ in your imports.
 - The MIT coffee-can radar: WAV reader, Doppler, range-time-intensity and SAR modes.
 - **Studio**: a desktop app (PySide6 + pyqtgraph) for A/B testing two processing chains on
   the same data, with plug-ins, batch mode and offscreen screenshots. Command:
-  `radarforge-studio`. Ready-to-run apps for Windows, macOS and Linux are attached to each
+  `radarbench-studio`. Ready-to-run apps for Windows, macOS and Linux are attached to each
   GitHub release.
 - Documentation site with tutorials and an API reference generated from the docstrings.
 - Continuous integration on Linux, Windows and macOS with Python 3.10 to 3.13.
 
-[Unreleased]: https://github.com/fahmeddd/radarforge/compare/v0.3.0...HEAD
-[0.3.0]: https://github.com/fahmeddd/radarforge/releases/tag/v0.3.0
+[Unreleased]: https://github.com/fahmeddd/radarbench/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/fahmeddd/radarbench/releases/tag/v0.3.0

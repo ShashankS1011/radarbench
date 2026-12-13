@@ -1,6 +1,6 @@
 # Tutorial 9: synthetic aperture radar (SAR)
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/09_sar.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/09_sar.ipynb)
 
 **What you will learn:** why moving a small antenna lets it see as sharply as a
 big one; how to form a SAR image with backprojection and with omega-k and check
@@ -21,9 +21,9 @@ ramp at each stop. The rail is the "synthetic aperture".
 
 ```python
 import numpy as np
-import radarforge as orad
-from radarforge import coffeecan as cc
-from radarforge import sar
+import radarbench as orad
+from radarbench import coffeecan as cc
+from radarbench import sar
 
 radar = cc.coffee_can_fmcw()               # 2.402-2.495 GHz sweep in 20 ms, sound-card ADC
 lam = radar.wavelength                      # wavelength at the centre of the sweep
@@ -106,7 +106,7 @@ Measuring that shift gives the walker's radial velocity, and the platform speed
 comes from the track's own positions and timestamps.
 
 ```python
-from radarforge.simulate import CartesianTarget
+from radarbench.simulate import CartesianTarget
 
 car_radar = orad.FMCW(fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6,
                       sample_rate=10e6, n_samples=400, n_chirps=1)
@@ -191,7 +191,7 @@ true path gives, and resolution is at the theory value.
 
 <!-- notebook-code
 # Picture it: the coffee-can SAR image from section 2, true positions circled
-from radarforge.plotting import plot_sar
+from radarbench.plotting import plot_sar
 import matplotlib.pyplot as plt
 ax = plot_sar(img_bp, x_grid, y_grid)
 ax.plot([t[0] for t in truth], [t[1] for t in truth], "ro", mfc="none", ms=14, label="truth")
@@ -203,7 +203,7 @@ ax.legend(); plt.show()
 MIT's course recorded a SAR run outside a warehouse with the coffee-can radar
 (MIT OpenCourseWare, *Build a Small Radar System Capable of Sensing Range,
 Doppler, and Synthetic Aperture Radar Imaging*, G. L. Charvat, 2011, CC BY-NC-SA).
-The recording is not bundled with RadarForge (its licence is non-commercial);
+The recording is not bundled with RadarBench (its licence is non-commercial);
 download it from MIT OCW, then:
 
 ```py
@@ -213,7 +213,7 @@ image = sar.form_image(scene, "backprojection", window="hann")   # or "omega_k"
 ```
 
 `preset="mit_example"` sets MIT's sweep (2260-2590 MHz), inverted channels and
-the first 0.25 s of each stop; RadarForge finds the same 55 rail positions as
+the first 0.25 s of each stop; RadarBench finds the same 55 rail positions as
 MIT's own script. What to expect is in the [SAR guide](../sar.md#real-data-mits-warehouse).
 
 ## What you learned

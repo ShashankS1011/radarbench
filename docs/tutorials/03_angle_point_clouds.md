@@ -1,6 +1,6 @@
 # Tutorial 3: angle finding and point clouds
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/03_angle_point_clouds.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb)
 
 **What you will learn:** how several receive antennas measure the direction
 of an echo; what limits angular resolution and how "super-resolution" methods
@@ -41,7 +41,7 @@ Measure `Δφ`, solve for `θ`. To make the answer unique, `Δφ` must stay with
 
 ```python
 import numpy as np
-import radarforge as orad
+import radarbench as orad
 
 radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
                   sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)   # 8 antennas, lambda/2 apart
@@ -170,7 +170,7 @@ approaching (modelled by its four corners) and a pedestrian walking away
 (torso and legs), and process 3 frames.
 
 ```python
-from radarforge.pointcloud import PointCloud, PointCloudAccumulator
+from radarbench.pointcloud import PointCloud, PointCloudAccumulator
 
 lam = orad.C / 77e9            # antennas are built for their design frequency
 radar3d = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
@@ -200,7 +200,7 @@ print(f"{len(cloud)} points in 3 frames; z range {cloud.z.min():.1f} .. {cloud.z
 Points from one object are close together *and* move at about the same speed.
 **DBSCAN** groups them: a point with at least `min_samples` neighbours within
 a distance `eps` seeds a cluster, which grows through its neighbours;
-isolated points are noise. RadarForge measures distance over
+isolated points are noise. RadarBench measures distance over
 `(x, y, z, velocity × weight)`, so two objects side by side but moving
 differently stay apart.
 
@@ -220,7 +220,7 @@ cluster 1:  5 points, centroid ( -1.1,  30.6,  -2.5) m, radial velocity  -9.95 m
 
 <!-- notebook-code
 # Picture it: the 3-D point cloud, coloured by cluster (the radar is the black triangle)
-from radarforge.plotting import plot_pointcloud
+from radarbench.plotting import plot_pointcloud
 import matplotlib.pyplot as plt
 plot_pointcloud(cloud, labels=labels); plt.show()
 -->
@@ -247,7 +247,7 @@ for name, pts in (("car", car_pts), ("pedestrian", person_pts)):
 ```
 
 ```text
-car       : velocity measured  -9.95, truth  -9.96 m/s (error +0.006); centroid 1.12 m from the true centre
+car       : velocity measured  -9.95, truth  -9.96 m/s (error +0.006); centroid 1.09 m from the true centre
 pedestrian: velocity measured   1.32, truth   1.31 m/s (error +0.004); centroid 0.03 m from the true centre
 ```
 

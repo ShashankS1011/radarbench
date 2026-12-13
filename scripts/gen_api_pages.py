@@ -18,7 +18,7 @@ from pathlib import Path
 
 import mkdocs_gen_files
 
-PKG = "radarforge"
+PKG = "radarbench"
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / PKG
 

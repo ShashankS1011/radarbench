@@ -1,4 +1,4 @@
-"""RadarForge Studio: GUI-free logic, plugins, batch mode, file sources and an offscreen GUI smoke test."""
+"""RadarBench Studio: GUI-free logic, plugins, batch mode, file sources and an offscreen GUI smoke test."""
 
 import math
 import os
@@ -8,10 +8,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import registry
-from radarforge.studio import core
-from radarforge.studio.__main__ import main
+import radarbench as orad
+from radarbench import registry
+from radarbench.studio import core
+from radarbench.studio.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS = ROOT / "examples" / "plugins"
@@ -50,7 +50,7 @@ def test_rect_window_maps_to_none():
 
 def test_plugin_manager_loads_examples_and_survives_broken_files(tmp_path):
     (tmp_path / "good.py").write_text(
-        "from radarforge.registry import register\n"
+        "from radarbench.registry import register\n"
         "@register('detections', 'studio_test_strong', description='keep SNR > 20 dB')\n"
         "def f(dets, ctx):\n    return [d for d in dets if d.snr_db > 20]\n")
     (tmp_path / "broken.py").write_text("def oops(:\n")
@@ -69,7 +69,7 @@ def test_plugin_manager_loads_examples_and_survives_broken_files(tmp_path):
     assert "trimmed_mean" in names and "ca" in names
     # fix the broken file and reload: it now loads
     (tmp_path / "broken.py").write_text(
-        "from radarforge.registry import register\n@register('cfar', 'studio_test_fixed')\n"
+        "from radarbench.registry import register\n@register('cfar', 'studio_test_fixed')\n"
         "def g(power, ctx):\n    return power > 1e9\n")
     assert any("studio_test_fixed" in line for line in pm.reload())
     registry.unregister("cfar", "studio_test_fixed")
@@ -79,7 +79,7 @@ def test_plugin_manager_loads_examples_and_survives_broken_files(tmp_path):
 def test_missing_plugin_folder_is_reported_not_fatal(tmp_path):
     pm = core.PluginManager(tmp_path / "nope")
     assert "does not exist" in pm.reload()[0]
-    assert core.default_plugin_dir() == Path.home() / ".radarforge" / "plugins"
+    assert core.default_plugin_dir() == Path.home() / ".radarbench" / "plugins"
 
 
 def _noise_pfa(name, pfa, n_frames=6):
@@ -208,7 +208,7 @@ def test_list_option(capsys):
 
 
 def test_raw_and_dca1000_file_sources(tmp_path):
-    from radarforge import datasets
+    from radarbench import datasets
     wf = orad.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
                    n_samples=128, n_chirps=32, n_rx=4)
     tgt = [orad.Target(range=6.0, velocity=2.0, snr_db=10)]
@@ -238,7 +238,7 @@ def test_raw_and_dca1000_file_sources(tmp_path):
 
 
 def test_coffee_can_wav_sources(tmp_path):
-    from radarforge import coffeecan
+    from radarbench import coffeecan
     wav = tmp_path / "doppler.wav"
     coffeecan.synthesize_recording("doppler", str(wav), duration=1.0,
                                    targets=[orad.Target(range=10, velocity=3.0, snr_db=10)], rng=0)
@@ -279,7 +279,7 @@ def test_aeris10_map_source(tmp_path):
         from test_aeris10 import aeris_frame
     finally:
         sys.path.pop(0)
-    from radarforge import aeris10 as ae
+    from radarbench import aeris10 as ae
     path = tmp_path / "aeris.bin"
     path.write_bytes(b"".join(ae.build_stream(aeris_frame([(500, 12.0), (900, -20.0)], seed=k)) for k in range(3)))
     src = core.make_file_source(core.FileParams(kind="aeris10", path=str(path)))
@@ -289,16 +289,16 @@ def test_aeris10_map_source(tmp_path):
     assert res["a"]["n_frames"] == 3 and res["a"]["has_truth"] is False
     fa = seen[0][0]
     assert {round(d.range / 100) for d in fa.extras["device_detections"]} == {5, 9}
-    # radarforge's CFAR on sub-frame 0 finds the 500 m target at its folded velocity (-12 m/s, radarforge sign)
+    # radarbench's CFAR on sub-frame 0 finds the 500 m target at its folded velocity (-12 m/s, radarbench sign)
     assert any(abs(d.range - 500) < 30 and abs(d.velocity + 12) < 1.5 for d in fa.detections)
     # batch mode on a recording, through the device registry
     assert main(["--batch", "--file", str(path), "--device", "aeris10", "--b", "cfar=os"]) == 0
 
 
 def test_device_registry_routing(tmp_path):
-    from radarforge import devices
-    from radarforge.devices import Adapter, Frame, register_device
-    from radarforge.pointcloud import PointCloud
+    from radarbench import devices
+    from radarbench.devices import Adapter, Frame, register_device
+    from radarbench.pointcloud import PointCloud
     wf = orad.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
                    n_samples=128, n_chirps=32, n_rx=2)
 
@@ -338,7 +338,7 @@ def test_device_registry_routing(tmp_path):
         src2 = core.make_file_source(core.FileParams(kind="device", path=str(f2), extra={"device": ""}))
         assert src2.is_map_source and src2.kind == "points"
         (tmp_path / "strong.py").write_text(
-            "from radarforge.registry import register\n@register('detections', 'studio_test_snr20')\n"
+            "from radarbench.registry import register\n@register('detections', 'studio_test_snr20')\n"
             "def f(dets, ctx):\n    return [d for d in dets if d.snr_db > 20]\n")
         registry.load_plugin(tmp_path / "strong.py")
         seen = []
@@ -346,7 +346,7 @@ def test_device_registry_routing(tmp_path):
                                    progress=lambda i, n, frs, scs, t: seen.append(frs))
         assert out["a"]["detections_per_frame"] == 2 and out["b"]["detections_per_frame"] == 1
         assert seen[-1][0].extras["device_tracks"][0]["id"] == 1
-        assert seen[-1][1].extras["tracks"]  # radarforge's tracker confirmed the filtered target
+        assert seen[-1][1].extras["tracks"]  # radarbench's tracker confirmed the filtered target
         f3 = tmp_path / "c.unknownext"
         f3.write_bytes(b"x")
         with pytest.raises(ValueError, match="cannot tell which device"):
@@ -362,7 +362,7 @@ def test_device_registry_routing(tmp_path):
 def test_native_recording_with_truth_is_scored(tmp_path):
     path = tmp_path / "street.orad.npz"
     assert core.export_scenario("street_77ghz", path, 2) == 2
-    src = core.make_device_source(path, "radarforge")
+    src = core.make_device_source(path, "radarbench")
     assert isinstance(src, core.TruthRecording)
     rec = orad.bench.compare(src, core.ChainSpec().to_settings(), core.ChainSpec().to_settings(),
                              keep_frames="none")
@@ -411,7 +411,7 @@ def test_device_doppler_sign_switch(tmp_path):
         from test_aeris10 import aeris_frame
     finally:
         sys.path.pop(0)
-    from radarforge import aeris10 as ae
+    from radarbench import aeris10 as ae
     path = tmp_path / "aeris.bin"
     path.write_bytes(b"".join(ae.build_stream(aeris_frame([(500, 12.0)], seed=k)) for k in range(2)))
     vel = {}
@@ -475,7 +475,7 @@ def test_regression_gate_rules():
 
 
 def test_paired_errors_compare_only_common_targets():
-    from radarforge.bench import FrameScore, TargetError
+    from radarbench.bench import FrameScore, TargetError
     nan = float("nan")
 
     def fs(i, errs):
@@ -523,7 +523,7 @@ def test_batch_exit_code_on_regression(capsys, tmp_path):
 
 def test_plugin_errors_are_explained_for_beginners(capsys, tmp_path):
     crash = tmp_path / "crash_plugin.py"
-    crash.write_text("from radarforge.registry import register\n\n@register('cfar', 'studio_test_crash')\n"
+    crash.write_text("from radarbench.registry import register\n\n@register('cfar', 'studio_test_crash')\n"
                      "def crash(power, ctx):\n    return power[:, :, 0] > 1\n")
     assert main(["--batch", "--scenario", "street_77ghz", "--frames", "1", "--plugin", str(crash),
                  "--b", "cfar=studio_test_crash"]) == 1
@@ -532,7 +532,7 @@ def test_plugin_errors_are_explained_for_beginners(capsys, tmp_path):
     assert "what it usually means" in err and "(n_doppler, n_range)" in err
     registry.unregister("cfar", "studio_test_crash")
     bad = tmp_path / "syntax_plugin.py"
-    bad.write_text("from radarforge.registry import register\n\ndef f(power, ctx)\n    return power\n")
+    bad.write_text("from radarbench.registry import register\n\ndef f(power, ctx)\n    return power\n")
     lines = core.PluginManager(tmp_path / "none", [bad]).reload()
     text = "\n".join(lines)
     assert "ERROR loading syntax_plugin.py" in text and "line 3" in text and "missing ':'" in text
@@ -541,7 +541,7 @@ def test_plugin_errors_are_explained_for_beginners(capsys, tmp_path):
 
 def test_forgotten_return_gets_one_clear_hint(capsys, tmp_path):
     plug = tmp_path / "noret_plugin.py"
-    plug.write_text("from radarforge.registry import register\n\n@register('cfar', 'studio_test_noret')\n"
+    plug.write_text("from radarbench.registry import register\n\n@register('cfar', 'studio_test_noret')\n"
                     "def noret(power, ctx):\n    mask = power > 100\n")
     assert main(["--batch", "--scenario", "street_77ghz", "--frames", "1", "--plugin", str(plug),
                  "--b", "cfar=studio_test_noret"]) == 1
@@ -618,8 +618,8 @@ def _wait(app, win, timeout_s=120):
 
 
 def test_gui_smoke_run_plugin_playback_and_tooltips(qapp, tmp_path):
-    from radarforge.studio import app as studio_app
-    from radarforge.studio.help import STAGE_HELP
+    from radarbench.studio import app as studio_app
+    from radarbench.studio.help import STAGE_HELP
     (tmp_path / "broken.py").write_text("raise ValueError('bad plugin')\n")
     win = studio_app.build_window(scenario="street_77ghz", plugins=[str(TRIMMED)], n_frames=3,
                                   spec_b=core.parse_chain_arg("cfar=trimmed_mean"), plugin_dir=tmp_path)
@@ -652,9 +652,9 @@ def test_gui_smoke_run_plugin_playback_and_tooltips(qapp, tmp_path):
 
 
 def test_gui_failing_plugin_does_not_crash(qapp, tmp_path):
-    from radarforge.studio import app as studio_app
+    from radarbench.studio import app as studio_app
     (tmp_path / "explode.py").write_text(
-        "from radarforge.registry import register\n@register('cfar', 'studio_test_explode')\n"
+        "from radarbench.registry import register\n@register('cfar', 'studio_test_explode')\n"
         "def f(power, ctx):\n    raise ZeroDivisionError('plugin bug')\n")
     win = studio_app.build_window(scenario="street_77ghz", n_frames=2, plugin_dir=tmp_path,
                                   spec_b=core.ChainSpec(cfar="studio_test_explode"))
@@ -685,9 +685,9 @@ def _spin(app, cond, timeout_s=10.0):
 
 
 def test_gui_hot_reload_on_save(qapp, tmp_path):
-    from radarforge.studio import app as studio_app
+    from radarbench.studio import app as studio_app
     plug = tmp_path / "hot_plugin.py"
-    src = ("import numpy as np\nfrom radarforge.registry import register\n\n"
+    src = ("import numpy as np\nfrom radarbench.registry import register\n\n"
            "@register('cfar', 'studio_test_hot', description='{d}', replace=True)\n"
            "def hot(power, ctx):\n    return power > {k} * np.median(power)\n")
     plug.write_text(src.format(d="version one", k=1000))
@@ -709,7 +709,7 @@ def test_gui_hot_reload_on_save(qapp, tmp_path):
 
 def test_gui_every_control_explains_itself(qapp, tmp_path):
     from PySide6 import QtWidgets
-    from radarforge.studio import app as studio_app
+    from radarbench.studio import app as studio_app
     win = studio_app.build_window(plugin_dir=tmp_path)
     dlg = studio_app.FileDialog(win)
     kinds = (QtWidgets.QAbstractButton, QtWidgets.QComboBox, QtWidgets.QAbstractSpinBox, QtWidgets.QLineEdit,
@@ -737,7 +737,7 @@ def test_gui_every_control_explains_itself(qapp, tmp_path):
 
 
 def test_gui_doppler_sign_control_follows_the_source(qapp, tmp_path):
-    from radarforge.studio import app as studio_app
+    from radarbench.studio import app as studio_app
     dlg = studio_app.FileDialog(None)
     dlg.kind.setCurrentIndex(dlg.kind.findData("device"))
     dlg.device.setCurrentIndex(dlg.device.findData("ti-dca1000"))
@@ -760,8 +760,8 @@ def test_gui_recording_says_no_truth_and_failed_chain_is_marked(qapp, tmp_path):
         from test_aeris10 import aeris_frame
     finally:
         sys.path.pop(0)
-    from radarforge import aeris10 as ae
-    from radarforge.studio import app as studio_app
+    from radarbench import aeris10 as ae
+    from radarbench.studio import app as studio_app
     path = tmp_path / "aeris.bin"
     path.write_bytes(b"".join(ae.build_stream(aeris_frame([(500, 12.0)], seed=k)) for k in range(2)))
     win = studio_app.build_window(plugin_dir=tmp_path)
@@ -776,7 +776,7 @@ def test_gui_recording_says_no_truth_and_failed_chain_is_marked(qapp, tmp_path):
     assert win.table.item(rows.index("velocity_rmse [m/s]"), 1).text() == "n/a"
     # a chain that fails: its map says so, the red box says so
     (tmp_path / "explode2.py").write_text(
-        "from radarforge.registry import register\n@register('cfar', 'studio_test_explode2')\n"
+        "from radarbench.registry import register\n@register('cfar', 'studio_test_explode2')\n"
         "def f(power, ctx):\n    return 1 / 0\n")
     win.reload_plugins()
     win.src_scn.setChecked(True)
@@ -795,8 +795,8 @@ def test_gui_recording_says_no_truth_and_failed_chain_is_marked(qapp, tmp_path):
 def test_wide_velocity_axis_zooms_to_the_echoes():
     pytest.importorskip("PySide6")
     pytest.importorskip("pyqtgraph")
-    from radarforge.studio.app import RDView, SlimFrame
-    from radarforge.detection import Detection
+    from radarbench.studio.app import RDView, SlimFrame
+    from radarbench.detection import Detection
     va = np.linspace(-1400, 1400, 4410)
     f = SlimFrame(np.ones((4410, 1)), None, [Detection(0.0, 3.0, 0.0, 20.0, 1.0, 0, 2215, 0.0)],
                   np.array([0.0]), va)
@@ -807,8 +807,8 @@ def test_wide_velocity_axis_zooms_to_the_echoes():
 
 
 def test_gui_recording_label_follows_every_open_and_cw_note(qapp, tmp_path):
-    from radarforge import coffeecan
-    from radarforge.studio import app as studio_app
+    from radarbench import coffeecan
+    from radarbench.studio import app as studio_app
     wav = tmp_path / "doppler.wav"
     coffeecan.synthesize_recording("doppler", str(wav), duration=0.5,
                                    targets=[orad.Target(range=10, velocity=3.0, snr_db=10)], rng=0)
@@ -844,8 +844,8 @@ def test_screenshot_and_window_use_the_given_recording(qapp, tmp_path, capsys):
         from test_aeris10 import aeris_frame
     finally:
         sys.path.pop(0)
-    from radarforge import aeris10 as ae
-    from radarforge.studio import app as studio_app
+    from radarbench import aeris10 as ae
+    from radarbench.studio import app as studio_app
     path = tmp_path / "aeris.bin"
     path.write_bytes(b"".join(ae.build_stream(aeris_frame([(500, 12.0)], seed=k)) for k in range(2)))
     rec = core.FileParams(kind="device", path=str(path), extra={"device": "aeris10", "params": {}})
@@ -938,7 +938,7 @@ def test_sar_batch_exit_codes(capsys):
 
 
 def test_gui_sar_mode(qapp, tmp_path):
-    from radarforge.studio import app as studio_app
+    from radarbench.studio import app as studio_app
     win = studio_app.build_window(plugin_dir=tmp_path, sar=dict(scene="coffee_can_points",
                                                                 spec_a=core.parse_sar_arg("window=rect"),
                                                                 spec_b=core.parse_sar_arg("window=hann")))
@@ -976,14 +976,14 @@ def test_ambiguity_note_predicts_the_wrapped_speed():
     # a fast radar: nothing to say, unless a detection sits at the edge of the axis
     fast = np.linspace(-20, 20, 128, endpoint=False)
     assert core.ambiguity_note(fast) is None
-    from radarforge.detection import Detection
+    from radarbench.detection import Detection
     edge = Detection(10.0, 19.0, 0.0, 20.0, 1.0, 0, 0, 0.0)
     assert "near the edge" in core.ambiguity_note(fast, [edge])
     assert "wavelength / (4T)" in core.AMBIGUITY_HELP and "wrap" in core.AMBIGUITY_HELP
 
 
 def test_coffeecan_ranging_walker_wraps_and_studio_says_so(tmp_path, capsys):
-    from radarforge import coffeecan
+    from radarbench import coffeecan
     wav = tmp_path / "walker_ranging.wav"
     coffeecan.synthesize_recording("ranging", str(wav), duration=3.0,
                                    targets=[orad.Target(range=15, velocity=2.0, snr_db=25)], rng=0)
@@ -1002,8 +1002,8 @@ def test_coffeecan_ranging_walker_wraps_and_studio_says_so(tmp_path, capsys):
 
 
 def test_gui_shows_speed_limit_banner(qapp, tmp_path):
-    from radarforge import coffeecan
-    from radarforge.studio import app as studio_app
+    from radarbench import coffeecan
+    from radarbench.studio import app as studio_app
     wav = tmp_path / "walker_ranging.wav"
     coffeecan.synthesize_recording("ranging", str(wav), duration=2.0,
                                    targets=[orad.Target(range=15, velocity=2.0, snr_db=25)], rng=0)
@@ -1065,7 +1065,7 @@ def test_batch_prints_tracking_table(capsys):
 
 
 def test_gui_draws_tracks_and_fills_tracking_table(qapp, tmp_path):
-    from radarforge.studio import app as studio_app
+    from radarbench.studio import app as studio_app
     win = studio_app.build_window(scenario="street_77ghz", n_frames=8, plugin_dir=tmp_path)
     win.run()
     _wait(qapp, win)
@@ -1083,7 +1083,7 @@ def test_gui_draws_tracks_and_fills_tracking_table(qapp, tmp_path):
 
 def test_truth_with_velocity_knows_the_2d_velocity():
     """Polar targets move radially with fixed angles: v_vec = v*(sin az, cos az). Cartesian targets: exact."""
-    from radarforge.simulate import CartesianTarget
+    from radarbench.simulate import CartesianTarget
     pol = orad.Target(range=20.0, velocity=3.0, angle_deg=30.0, label="p")
     car = CartesianTarget(x=2.0, y=10.0, vx=1.0, vy=-4.0, label="c")
     t = 0.5
@@ -1112,7 +1112,7 @@ def test_tracking_errors_paired_and_2d_velocity_reported(capsys):
 
 
 def test_gui_topdown_zooms_to_the_scene(qapp, tmp_path):
-    from radarforge.studio import app as studio_app
+    from radarbench.studio import app as studio_app
     win = studio_app.build_window(scenario="street_77ghz", n_frames=3, plugin_dir=tmp_path)
     win.run()
     _wait(qapp, win)

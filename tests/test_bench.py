@@ -11,9 +11,9 @@ import textwrap
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import registry
-from radarforge.bench import (SCENARIOS, ChainRun, FileSource, Scenario, compare, parse_chain_spec, run_chain,
+import radarbench as orad
+from radarbench import registry
+from radarbench.bench import (SCENARIOS, ChainRun, FileSource, Scenario, compare, parse_chain_spec, run_chain,
                            tolerances)
 
 
@@ -34,7 +34,7 @@ def fast_alpha_os(monkeypatch):
     integral (milliseconds, but many (n, k) pairs add up). Tests that only check
     bookkeeping (shapes, NaN, equivalence) swap in the exact single-channel
     formula, which is instant."""
-    from radarforge import cfar
+    from radarbench import cfar
     exact = cfar.alpha_os.__wrapped__
     monkeypatch.setattr(cfar, "alpha_os", lambda n, k, pfa, n_integrated=1, **kw: exact(n, k, pfa, 1))
 
@@ -77,7 +77,7 @@ def test_name_clash_needs_replace(clean_registry):
 def test_plugin_hot_reload_replaces_registration(tmp_path, clean_registry):
     f = tmp_path / "myplug.py"
     write(f, """
-        from radarforge.registry import register
+        from radarbench.registry import register
         @register("cfar", "reload_test", description="version 1")
         def c(power, ctx):
             return power > 1e30          # detects nothing
@@ -89,7 +89,7 @@ def test_plugin_hot_reload_replaces_registration(tmp_path, clean_registry):
     pw = np.ones((4, 4))
     assert not registry.get("cfar", "reload_test")(pw, None).any()
     write(f, """
-        from radarforge.registry import register
+        from radarbench.registry import register
         @register("cfar", "reload_test", description="version 2")
         def c(power, ctx):
             return power > 0             # detects everything
@@ -102,11 +102,11 @@ def test_plugin_hot_reload_replaces_registration(tmp_path, clean_registry):
 
 def test_broken_plugin_raises_and_keeps_last_good_version(tmp_path, clean_registry):
     f = write(tmp_path / "p.py", """
-        from radarforge.registry import register
+        from radarbench.registry import register
         register("cfar", "keep_me", lambda p, c: p > 0)
     """)
     registry.load_plugin(f)
-    write(f, "from radarforge.registry import register\nregister('cfar', 'keep_me', lambda p, c: p)\n1/0\n")
+    write(f, "from radarbench.registry import register\nregister('cfar', 'keep_me', lambda p, c: p)\n1/0\n")
     with pytest.raises(registry.PluginError, match="ZeroDivisionError"):
         registry.load_plugin(f)
     assert registry.get("cfar", "keep_me")(np.ones(2), None).dtype == bool  # old version still there
@@ -244,7 +244,7 @@ def test_easy_scenario_velocity_and_range_accuracy():
 def test_sloppy_cfar_plugin_scores_more_false_alarms(tmp_path, clean_registry):
     """A fixed 'x times the mean' threshold ignores noise statistics: false alarms galore."""
     f = write(tmp_path / "sloppy.py", """
-        from radarforge.registry import register
+        from radarbench.registry import register
         import numpy as np
         @register("cfar", "sloppy", description="threshold = 2 x median power")
         def sloppy(power, ctx):
@@ -326,7 +326,7 @@ def test_matching_is_optimal_assignment():
     """C4: one-to-one matching maximises the number of explained targets, then
     minimises total distance (Hungarian), instead of greedy truth order."""
     from types import SimpleNamespace
-    from radarforge.bench import score_frame
+    from radarbench.bench import score_frame
     det = lambda v: orad.Detection(10.0, v, 0.0, 20.0, 1.0, 0, 0)
     truth = [orad.Target(10.0, 1.0, label="A"), orad.Target(10.0, 1.4, label="B")]
     sc = score_frame(SimpleNamespace(detections=[det(1.35), det(1.9)]), truth, truth, 1.0, 0.6)
@@ -342,7 +342,7 @@ def test_matching_is_optimal_assignment():
 
 
 def test_pure_python_assignment_matches_scipy():
-    from radarforge.bench import _hungarian
+    from radarbench.bench import _hungarian
     sp = pytest.importorskip("scipy.optimize")
     rng = np.random.default_rng(7)
     for _ in range(200):
@@ -402,7 +402,7 @@ def test_every_scenario_detects_its_movers(name):
 
 def test_fast_cw_os_cfar_matches_reference(fast_alpha_os):
     """The vectorised single-range-bin OS-CFAR must equal the general 2-D one."""
-    from radarforge.cfar import os_cfar_2d
+    from radarbench.cfar import os_cfar_2d
     sc = SCENARIOS["traffic_cw_24ghz"]
     _, raw, _ = next(sc.frames())
     pipe = orad.RadarPipeline(sc.waveform, orad.PipelineSettings(cfar_method="os"))
@@ -452,6 +452,6 @@ def test_tracking_off_by_default_and_polar_scenarios_track():
 
 
 def test_metrics_reexports_track_scoring():
-    from radarforge import metrics, tracking
+    from radarbench import metrics, tracking
     assert metrics.TrackScorer is tracking.TrackScorer and metrics.ospa is tracking.ospa
     assert metrics.gospa is tracking.gospa and metrics.score_tracks is tracking.score_tracks

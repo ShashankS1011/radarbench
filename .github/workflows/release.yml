@@ -9,7 +9,7 @@
 # anywhere. It needs a ONE-TIME setup on pypi.org, described in CONTRIBUTING.md
 # ("Releasing") and repeated here:
 #   1. Log in to https://pypi.org -> Your account -> Publishing -> "Add a new pending publisher".
-#   2. PyPI project name: radarforge ; Owner: fahmeddd ; Repository: radarforge ;
+#   2. PyPI project name: radarbench ; Owner: fahmeddd ; Repository: radarbench ;
 #      Workflow name: release.yml ; Environment name: pypi
 #   3. On GitHub: repo Settings -> Environments -> New environment "pypi"
 #      (optionally add yourself as a required reviewer so every upload waits for a click).
@@ -82,10 +82,10 @@ jobs:
         run: |
           python -m pip install "$(ls dist/*.whl)[studio,hdf5]"
           mkdir /tmp/empty && cd /tmp/empty
-          python -c "import radarforge, radarforge.devices, radarforge.studio.core as c; print(radarforge.__file__, radarforge.__version__)"
-          python -c "import radarforge, sys; sys.exit('imported the checkout, not the wheel' if 'site-packages' not in radarforge.__file__ else 0)"
-          radarforge-studio --batch --scenario street_77ghz --frames 2 --b cfar=os
-          radarforge-studio --screenshot wheel.png --scenario street_77ghz --frames 2
+          python -c "import radarbench, radarbench.devices, radarbench.studio.core as c; print(radarbench.__file__, radarbench.__version__)"
+          python -c "import radarbench, sys; sys.exit('imported the checkout, not the wheel' if 'site-packages' not in radarbench.__file__ else 0)"
+          radarbench-studio --batch --scenario street_77ghz --frames 2 --b cfar=os
+          radarbench-studio --screenshot wheel.png --scenario street_77ghz --frames 2
           test -s wheel.png
 
   pypi:
@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/radarforge/
+      url: https://pypi.org/project/radarbench/
     permissions:
       id-token: write    # lets the job prove its identity to PyPI (trusted publishing)
     steps:
@@ -137,23 +137,23 @@ jobs:
       - name: Smoke-test the frozen app (batch run + offscreen screenshot)
         shell: bash
         run: |
-          if [ "$RUNNER_OS" = "Windows" ]; then EXE=dist/RadarForgeStudio/RadarForgeStudio.exe; \
-          else EXE=dist/RadarForgeStudio/RadarForgeStudio; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then EXE=dist/RadarBenchStudio/RadarBenchStudio.exe; \
+          else EXE=dist/RadarBenchStudio/RadarBenchStudio; fi
           "$EXE" --batch --scenario traffic_cw_24ghz --frames 2 --b cfar=os
           "$EXE" --screenshot frozen.png --scenario traffic_cw_24ghz --frames 2
           test -s frozen.png
       - name: Zip
         shell: bash
         run: |
-          NAME="RadarForgeStudio-${GITHUB_REF_NAME}-${{ matrix.label }}.zip"
+          NAME="RadarBenchStudio-${GITHUB_REF_NAME}-${{ matrix.label }}.zip"
           mkdir -p release
           if [ "$RUNNER_OS" = "Windows" ]; then
-            pwsh -Command "Compress-Archive -Path dist/RadarForgeStudio -DestinationPath release/$NAME"
+            pwsh -Command "Compress-Archive -Path dist/RadarBenchStudio -DestinationPath release/$NAME"
           elif [ "$RUNNER_OS" = "macOS" ]; then
             # ditto keeps the symlinks and permissions a .app bundle needs (plain zip breaks them).
-            ditto -c -k --sequesterRsrc --keepParent dist/RadarForgeStudio.app "release/$NAME"
+            ditto -c -k --sequesterRsrc --keepParent dist/RadarBenchStudio.app "release/$NAME"
           else
-            (cd dist && zip -qry "../release/$NAME" RadarForgeStudio)
+            (cd dist && zip -qry "../release/$NAME" RadarBenchStudio)
           fi
           ls -l release
       - uses: actions/upload-artifact@v4
@@ -180,6 +180,6 @@ jobs:
         run: |
           ls -l assets
           gh release create "$GITHUB_REF_NAME" assets/* \
-            --title "RadarForge $GITHUB_REF_NAME" \
+            --title "RadarBench $GITHUB_REF_NAME" \
             --notes "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md). Studio apps are unsigned: see the README for how to open them on Windows (More info -> Run anyway) and macOS (right-click -> Open)." \
             --verify-tag

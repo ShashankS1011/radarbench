@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="docs/img/brand/logo_pixel.png" alt="RadarForge logo: Blip the pixel robot with a radar dish and a forge hammer" width="720">
+  <img src="docs/img/brand/radarbench_logo.png" alt="RadarBench logo: Blip the pixel robot at a lab bench with a wrench and an oscilloscope" width="720">
 </p>
 
-# RadarForge — OpenCV for radar
+# RadarBench — OpenCV for radar
 
-RadarForge is an open-source radar signal-processing toolkit in pure Python and
+RadarBench is an open-source radar signal-processing toolkit in pure Python and
 NumPy. Like OpenCV does for images, it gives you a large set of small,
 independent, tested building blocks behind one consistent function-style API
 — waveforms, FFT processing, CFAR detection, angle finding, point clouds,
 tracking, micro-Doppler, SAR — plus ready-made pipelines, readers for real
-radars, and **RadarForge Studio**, a desktop app for A/B testing a new
+radars, and **RadarBench Studio**, a desktop app for A/B testing a new
 algorithm against the stock one.
 
 It is written to be learned from: every function's docstring and every
 tutorial explains *why* from the physics up, assuming no radar background.
 
 **Created by [Fahim Ahmed](https://github.com/fahmeddd)**, an RF and microwave
-engineer. Fahim conceived RadarForge, set its scope and physics conventions,
+engineer. Fahim conceived RadarBench, set its scope and physics conventions,
 chose the radars it supports and the checks it must pass, and directed and
 reviewed its development. Developed with AI-assisted coding.
 
@@ -24,27 +24,27 @@ reviewed its development. Developed with AI-assisted coding.
   codes), CW Doppler
 - **Dependency:** NumPy only (matplotlib for plots, PySide6 + pyqtgraph for Studio)
 - **License:** MIT · **Python:** 3.10+ · **Version:** 0.3.0
-- **Documentation site:** <https://fahmeddd.github.io/radarforge/>
-- **Docs in the repository:** [tutorials](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarforge/blob/main/docs/theory.md),
-  [supported radars](https://github.com/fahmeddd/radarforge/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarforge/blob/main/docs/studio.md),
-  [SAR guide](https://github.com/fahmeddd/radarforge/blob/main/docs/sar.md),
-  [references](https://github.com/fahmeddd/radarforge/blob/main/docs/references.md)
+- **Documentation site:** <https://fahmeddd.github.io/radarbench/>
+- **Docs in the repository:** [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
+  [supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md),
+  [SAR guide](https://github.com/fahmeddd/radarbench/blob/main/docs/sar.md),
+  [references](https://github.com/fahmeddd/radarbench/blob/main/docs/references.md)
 
 ---
 
 ## 30-second quickstart
 
 ```bash
-pip install radarforge                 # the toolkit (NumPy only)
-pip install "radarforge[plot]"         # + matplotlib plots
-pip install "radarforge[studio]"       # + RadarForge Studio (PySide6, pyqtgraph)
+pip install radarbench                 # the toolkit (NumPy only)
+pip install "radarbench[plot]"         # + matplotlib plots
+pip install "radarbench[studio]"       # + RadarBench Studio (PySide6, pyqtgraph)
 ```
 
 From source (to follow the tutorials or contribute): clone the repository and
 run `pip install -e ".[dev]"` in its folder.
 
 ```python
-import radarforge as orad
+import radarbench as orad
 
 # A 77 GHz car radar with 8 receive antennas
 radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
@@ -77,7 +77,7 @@ hits  = orad.ca_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
 print(orad.functions())                                # the curated top-level API
 ```
 
-**New to radar?** Start with [Tutorial 1: your first radar frame](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/01_first_frame.md).
+**New to radar?** Start with [Tutorial 1: your first radar frame](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md).
 
 ---
 
@@ -90,15 +90,15 @@ tutorial in your browser with nothing to install (the notebooks in
 
 | # | Tutorial | You learn | Run it |
 |---|---|---|---|
-| 1 | [Your first radar frame](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/01_first_frame.md) | range from beat frequency, velocity from phase steps, checking against truth | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/01_first_frame.ipynb) |
-| 2 | [Range-Doppler and CFAR](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/02_range_doppler_cfar.md) | noise statistics, CA/OS-CFAR, clutter removal, masking | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/02_range_doppler_cfar.ipynb) |
-| 3 | [Angle finding and point clouds](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/03_angle_point_clouds.md) | phase across antennas, beamforming, MUSIC, 3-D clouds, DBSCAN | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/03_angle_point_clouds.ipynb) |
-| 4 | [Tracking](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/04_tracking.md) | alpha–beta and Kalman filters, recovering 2-D velocity | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/04_tracking.ipynb) |
-| 5 | [Micro-Doppler classification](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/05_micro_doppler.md) | rotor blade-tip speed and flashes, spectrograms, a classifier | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/05_micro_doppler.ipynb) |
-| 6 | [The MIT coffee-can radar](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/06_coffee_can.md) | Doppler, ranging and SAR modes from sound-card WAV files | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/06_coffee_can.ipynb) |
-| 7 | [Reading a real recording](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/07_real_recordings.md) | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/07_real_recordings.ipynb) |
-| 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/08_studio_plugin.md) | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/08_studio_plugin.ipynb) |
-| 9 | [Synthetic aperture radar (SAR)](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/09_sar.md) | images from a moving radar: backprojection vs omega-k, moving targets, autofocus | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/09_sar.ipynb) |
+| 1 | [Your first radar frame](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md) | range from beat frequency, velocity from phase steps, checking against truth | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/01_first_frame.ipynb) |
+| 2 | [Range-Doppler and CFAR](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/02_range_doppler_cfar.md) | noise statistics, CA/OS-CFAR, clutter removal, masking | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb) |
+| 3 | [Angle finding and point clouds](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/03_angle_point_clouds.md) | phase across antennas, beamforming, MUSIC, 3-D clouds, DBSCAN | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/03_angle_point_clouds.ipynb) |
+| 4 | [Tracking](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/04_tracking.md) | alpha–beta and Kalman filters, recovering 2-D velocity | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb) |
+| 5 | [Micro-Doppler classification](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/05_micro_doppler.md) | rotor blade-tip speed and flashes, spectrograms, a classifier | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/05_micro_doppler.ipynb) |
+| 6 | [The MIT coffee-can radar](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/06_coffee_can.md) | Doppler, ranging and SAR modes from sound-card WAV files | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/06_coffee_can.ipynb) |
+| 7 | [Reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb) |
+| 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md) | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb) |
+| 9 | [Synthetic aperture radar (SAR)](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/09_sar.md) | images from a moving radar: backprojection vs omega-k, moving targets, autofocus | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/09_sar.ipynb) |
 
 ---
 
@@ -106,10 +106,11 @@ tutorial in your browser with nothing to install (the notebooks in
 
 | Module | What's in it | OpenCV analogue |
 |---|---|---|
-| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `CWDoppler`; arrays `ula`, `ura` | core |
+| `waveforms` | `FMCW`, `TDMMIMO`, `Pulsed` (+ `RectPulse`, `LFMPulse`, `NLFMPulse`, `PhaseCodedPulse`, `barker`, `frank`, `p4`), `SteppedFrequency`, `PMCW` (Hadamard code-division MIMO), `CWDoppler`; `codes` (P1/P2/P3, Zadoff-Chu, minimum-sidelobe binary, m-sequences), least-squares `MismatchedFilter`; arrays `ula`, `ura` | core |
 | `processing` | windows (Hann … Taylor, Chebyshev, Kaiser), static-clutter notch, MTI cancellers, Doppler, range–Doppler | imgproc |
 | `cfar` | CA, OS, GO, SO detectors, 1-D and 2-D, thresholds from exact Pfa maths | features2d |
-| `angle` | steering vectors for any array, Bartlett, MVDR, MUSIC, ESPRIT, MDL source counting, beam patterns | — |
+| `angle` | steering vectors for any array, beamscan, MVDR with diagonal-loading control, MUSIC, root-MUSIC, ESPRIT, unitary ESPRIT (1-D and 2-D), IAA single-snapshot super-resolution, spatial smoothing, ML refinement, Cramér–Rao bound, MDL source counting, beam patterns | — |
+| `ml` | labelled datasets (micro-Doppler spectrograms/features, range-Doppler maps, point clouds) with class/range/velocity/angle labels, seeded splits, .npz export, optional PyTorch Dataset + tiny CNN | `[ml]` for PyTorch |
 | `detection` | peak grouping, sub-bin interpolation, `Detection` (x, y, z) | features2d |
 | `pointcloud` | `PointCloud`, multi-frame accumulation, DBSCAN on position + velocity, PCD/CSV export | — |
 | `tracking` | EKF multi-target tracker using Doppler, alpha–beta filter | video (tracking) |
@@ -117,7 +118,8 @@ tutorial in your browser with nothing to install (the notebooks in
 | `sar` | synthetic-aperture imaging by backprojection | — |
 | `ambiguity` | staggered-PRF unwrapping, ambiguity function | — |
 | `calibration` | receive-channel calibration from a reference target | calib3d |
-| `budget` | radar equation, noise, processing gain, Albersheim Pd/Pfa | — |
+| `budget` | radar equation, noise, processing gain, Albersheim, detectability factor, max range per target type | — |
+| `detection_theory` | exact Pd vs SNR for Swerling 0–4 (coherent/non-coherent), ROC, required SNR (exact + Shnidman), integration and fluctuation loss, M-of-N | — |
 | `simulate` | raw data for every radar type (motion, folding, blind range, 3-D, MIMO) | — |
 | `pipeline` | `RadarPipeline`: raw frame → detections, with pluggable stages | — |
 | `registry` | register your own clutter / CFAR / angle / detection-filter stage | — |
@@ -126,7 +128,7 @@ tutorial in your browser with nothing to install (the notebooks in
 | `devices` | adapters for real radars and datasets (see below) | videoio / imgcodecs |
 | `datasets`, `coffeecan`, `aeris10`, `live` | raw-file readers, MIT coffee-can radar, AERIS-10 stream, live DCA1000 capture | videoio |
 | `plotting` | range–Doppler, range–angle, spectrograms, RTI, SAR, point clouds, tracks | highgui |
-| `studio` | RadarForge Studio desktop app (A/B testing) | — |
+| `studio` | RadarBench Studio desktop app (A/B testing) | — |
 
 ---
 
@@ -140,19 +142,19 @@ coffee-can radar**, SDR recordings in **SigMF**, ROS 2 bags, and public
 datasets (nuScenes, View-of-Delft, RadarScenes, CARRADA / RADDet maps).
 
 The full list, file formats, settings and what to check first on real
-hardware: **[Supported radars](https://github.com/fahmeddd/radarforge/blob/main/docs/devices.md)**.
+hardware: **[Supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md)**.
 
 > **Hardware status:** every adapter was written from vendor documentation and
 > tested with files built in that format, but **none has yet been checked
 > against a real device's recording** (`hardware_verified = False`). Check
 > range *and* velocity (including its sign) on a known target before trusting
-> a new radar — [Tutorial 7](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/07_real_recordings.md) shows how.
+> a new radar — [Tutorial 7](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) shows how.
 
 ---
 
-## RadarForge Studio
+## RadarBench Studio
 
-![RadarForge Studio: chain A (cell-averaging CFAR) against chain B (trimmed-mean CFAR plug-in) on a crowded street](https://raw.githubusercontent.com/fahmeddd/radarforge/main/docs/img/studio/01_scenario_ab.png)
+![RadarBench Studio: chain A (cell-averaging CFAR) against chain B (trimmed-mean CFAR plug-in) on a crowded street](https://raw.githubusercontent.com/fahmeddd/radarbench/main/docs/img/studio/01_scenario_ab.png)
 
 Studio runs two processing chains on exactly the same frames and scores both
 against the truth: probability of detection, false alarms, range error,
@@ -162,14 +164,14 @@ where the stock cell-averaging CFAR (chain A) loses two weak targets to
 stronger neighbours, with the same false-alarm rate.
 
 ```bash
-pip install "radarforge[studio]"
+pip install "radarbench[studio]"
 # from a source checkout (the plug-in file lives in examples/plugins/):
-radarforge-studio --scenario crowded_street_77ghz --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean
-radarforge-studio --batch ...        # same comparison without a window (CI)
+radarbench-studio --scenario crowded_street_77ghz --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean
+radarbench-studio --batch ...        # same comparison without a window (CI)
 ```
 
-Write your own stage as a small Python file: [Tutorial 8](https://github.com/fahmeddd/radarforge/blob/main/docs/tutorials/08_studio_plugin.md)
-and the [Studio guide](https://github.com/fahmeddd/radarforge/blob/main/docs/studio.md).
+Write your own stage as a small Python file: [Tutorial 8](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md)
+and the [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md).
 
 ---
 
@@ -226,7 +228,7 @@ Positive radial velocity = moving **away**. Right-handed frame: `x` right,
 `y` along boresight, `z` up; azimuth from boresight, elevation up. Echo phase
 `exp(−j2π·fc·τ)`. For FMCW, `fc` is the frequency at the first ADC sample;
 velocity and angle use the wavelength at the centre of the sampled sweep
-(`FMCW.centre_frequency`, [theory §19](https://github.com/fahmeddd/radarforge/blob/main/docs/theory.md#19-which-frequency-sets-the-velocity-in-fmcw)).
+(`FMCW.centre_frequency`, [theory §19](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md#19-which-frequency-sets-the-velocity-in-fmcw)).
 Simulated noise has unit power per sample.
 
 ---
@@ -242,13 +244,13 @@ pip install -e ".[docs]" && mkdocs build --strict   # the documentation site
 Examples in `examples/` (run from the repository folder): `toolbox_tour.py`,
 `coffee_can.py`, `all_radars.py`, `point_cloud_3d.py`,
 `micro_doppler_classify.py`, `track_targets.py`, `real_data.py`, and Studio
-plug-ins in `examples/plugins/`. See [CONTRIBUTING.md](https://github.com/fahmeddd/radarforge/blob/main/CONTRIBUTING.md).
+plug-ins in `examples/plugins/`. See [CONTRIBUTING.md](https://github.com/fahmeddd/radarbench/blob/main/CONTRIBUTING.md).
 
 ---
 
 ## How it was made
 
-RadarForge is Fahim Ahmed's project. He defined what it should be ("OpenCV for
+RadarBench is Fahim Ahmed's project. He defined what it should be ("OpenCV for
 radar"), which radars and recordings it must work with, the conventions it
 follows, and the standard it is held to: every result checked against physics,
 with velocity verified alongside range. Development was AI-assisted.
@@ -259,18 +261,19 @@ and reviews are very welcome.
 
 ## Meet Blip
 
-<img src="docs/img/brand/blip_mascot.png" alt="Blip, the RadarForge mascot" width="128" align="right">
+<img src="docs/img/brand/radarbench_mascot.png" alt="Blip, the RadarBench mascot" width="128" align="right">
 
-Blip is RadarForge's mascot: a little forge robot with a radar dish for a
-head, a screen for a face and a blacksmith's hammer, because RadarForge is
-where radar processing gets forged. The logo, icon and social card are in
-[docs/img/brand](docs/img/brand) and are covered by the same MIT license as
-the code.
+Blip is RadarBench's mascot: a little lab robot with a radar dish for a head
+and a screen for a face, working at a test bench with a wrench in hand and an
+oscilloscope showing a radar return. That's what RadarBench is for: putting
+radar processing on the bench to build, measure and test it. The logo, icon
+and social card are in [docs/img/brand](docs/img/brand) and are covered by the
+same MIT license as the code.
 
 ## Acknowledgements
 
-RadarForge builds on other people's work, credited in detail in
-[docs/references.md](https://github.com/fahmeddd/radarforge/blob/main/docs/references.md):
+RadarBench builds on other people's work, credited in detail in
+[docs/references.md](https://github.com/fahmeddd/radarbench/blob/main/docs/references.md):
 
 - **The MIT coffee-can radar** course by Gregory L. Charvat and colleagues
   (MIT Lincoln Laboratory, MIT OpenCourseWare RES.LL-003, CC BY-NC-SA). No
@@ -289,22 +292,22 @@ RadarForge builds on other people's work, credited in detail in
 
 ## How to cite
 
-If RadarForge helps your work, please cite it:
+If RadarBench helps your work, please cite it:
 
 ```bibtex
-@software{radarforge,
+@software{radarbench,
   author  = {Ahmed, Fahim},
-  title   = {{RadarForge}: an open-source radar signal-processing toolkit in Python},
+  title   = {{RadarBench}: an open-source radar signal-processing toolkit in Python},
   year    = {2026},
   version = {0.3.0},
-  url     = {https://github.com/fahmeddd/radarforge},
+  url     = {https://github.com/fahmeddd/radarbench},
   license = {MIT},
   note    = {AI-assisted development}
 }
 ```
 
-GitHub's "Cite this repository" button uses [CITATION.cff](https://github.com/fahmeddd/radarforge/blob/main/CITATION.cff).
+GitHub's "Cite this repository" button uses [CITATION.cff](https://github.com/fahmeddd/radarbench/blob/main/CITATION.cff).
 
 The methods are textbook and published ones; please also cite the original
-sources listed in [docs/references.md](https://github.com/fahmeddd/radarforge/blob/main/docs/references.md) for the specific
+sources listed in [docs/references.md](https://github.com/fahmeddd/radarbench/blob/main/docs/references.md) for the specific
 methods and measured parameters you rely on.

@@ -1,8 +1,8 @@
-"""Interchange formats and public datasets: radarforge native, ROS messages/bags, nuScenes, VoD,
+"""Interchange formats and public datasets: radarbench native, ROS messages/bags, nuScenes, VoD,
 RadarScenes, CARRADA/RADDet maps.
 
 Every file here is built byte-for-byte from the published layout (struct.pack /
-hand-written headers), decoded with radarforge, and checked value by value. No
+hand-written headers), decoded with radarbench, and checked value by value. No
 dataset or ROS code is executed.
 """
 
@@ -15,16 +15,16 @@ import zipfile
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge.devices import Frame, get_device, guess_device, open_recording
-from radarforge.devices import datasets_auto as DA
-from radarforge.devices import native as N
-from radarforge.devices import ros as R
-from radarforge.detection import Detection
-from radarforge.pointcloud import PointCloud
-from radarforge.simulate import CartesianTarget, Target
-from radarforge.waveforms import (FMCW, TDMMIMO, CWDoppler, LFMPulse, PhaseCodedPulse, Pulsed, RectPulse, barker,
-                               frank, p4, ula, ura)
+import radarbench as orad
+from radarbench.devices import Frame, get_device, guess_device, open_recording
+from radarbench.devices import datasets_auto as DA
+from radarbench.devices import native as N
+from radarbench.devices import ros as R
+from radarbench.detection import Detection
+from radarbench.pointcloud import PointCloud
+from radarbench.simulate import CartesianTarget, Target
+from radarbench.waveforms import (FMCW, TDMMIMO, CWDoppler, LFMPulse, PhaseCodedPulse, Pulsed, RectPulse, barker,
+                               frank, p4, ura)
 
 C = orad.waveforms.C
 
@@ -102,7 +102,7 @@ def test_native_all_kinds_exact(tmp_path):
 
 def test_native_adapter_registered_and_safe(tmp_path):
     p = N.write_recording(tmp_path / "a.orad.npz", [Frame(t=1.0, rd=np.ones((2, 2)))])
-    assert guess_device(p) == ["radarforge"]
+    assert guess_device(p) == ["radarbench"]
     (f,) = list(open_recording(p))
     assert f.t == 1.0 and np.array_equal(f.rd, np.ones((2, 2)))
     # future version -> clear refusal
@@ -117,14 +117,14 @@ def test_native_adapter_registered_and_safe(tmp_path):
     hdr["version"] = 1
     hdr["waveforms"] = [{"class": "Popen", "fields": {"args": "x"}}]
     np.savez(q, **{N.META_KEY: np.frombuffer(json.dumps(hdr).encode(), np.uint8)})
-    with pytest.raises(ValueError, match="not an radarforge"):
+    with pytest.raises(ValueError, match="not a radarbench"):
         N.read_recording(q)
     # object arrays are rejected on write (no pickles)
     with pytest.raises(TypeError):
         N.write_recording(tmp_path / "o.orad.npz", [Frame(meta={"o": np.array([{}, 1], dtype=object)})])
     # plain npz without metadata
     np.savez(tmp_path / "plain.npz", a=np.ones(3))
-    with pytest.raises(ValueError, match="not an radarforge"):
+    with pytest.raises(ValueError, match="not a radarbench"):
         N.read_recording(tmp_path / "plain.npz")
 
 
@@ -141,7 +141,7 @@ def test_native_simulation_reload_identical_detections(wf, tmp_path):
                    CartesianTarget(x=2.0, y=25.0, vx=0.0, vy=-6.0, snr_db=0.0)]
     scene = list(orad.simulate_scene(wf, targets, 2, wf.dwell_time * 1.5, rng=3))
     p = N.save_simulation(tmp_path / "sim.orad.npz", wf, scene)
-    frames = list(get_device("radarforge").open(p))
+    frames = list(get_device("radarbench").open(p))
     assert len(frames) == 2
     pa, pb = orad.RadarPipeline(wf), orad.RadarPipeline(frames[0].waveform)
     for (t, raw, truth), fr in zip(scene, frames):
@@ -192,7 +192,7 @@ def test_nuscenes_binary_pcd_exact(tmp_path):
     assert pc.velocity[1] == pytest.approx((30 * 3 + -40 * -4) / 50)  # +5 m/s receding
     assert pc.snr_db.tolist() == [5.5, -3.0, 0.5] and fr.meta["snr_db_is"] == "rcs_dBsm"
     ex = fr.meta["point_extras"]
-    assert ex["vx"].tolist() == [-0.0, 4.0, -0.0] and ex["vy"].tolist() == [-4.0, 3.0, 0.0]  # radarforge axes
+    assert ex["vx"].tolist() == [-0.0, 4.0, -0.0] and ex["vy"].tolist() == [-4.0, 3.0, 0.0]  # radarbench axes
     pcf, _ = DA.read_nuscenes_radar(p, apply_default_filters=True)
     assert len(pcf) == 2
     pcc, _ = DA.read_nuscenes_radar(p, compensated=True, doppler_sign=-1)
@@ -290,7 +290,7 @@ def test_radarscenes_h5(tmp_path):
     assert [(f.meta["sensor_id"], f.meta["timestamp_us"], len(f.points)) for f in frames] == \
         [(1, 1000000, 2), (2, 1000000, 1), (1, 1070000, 1)]
     pc = frames[0].points
-    assert pc.azimuth_deg[0] == pytest.approx(-math.degrees(0.5))  # left -> negative azimuth (radarforge + right)
+    assert pc.azimuth_deg[0] == pytest.approx(-math.degrees(0.5))  # left -> negative azimuth (radarbench + right)
     assert pc.x[0] == pytest.approx(-10 * math.sin(0.5)) and pc.y[0] == pytest.approx(10 * math.cos(0.5))
     assert pc.velocity.tolist() == [-1.5, 2.0] and frames[0].t == 1.0
     ex = frames[0].meta["point_extras"]
@@ -355,11 +355,11 @@ def test_pointcloud2_decode_exact(big_endian):
     a = msg.to_array()
     assert len(a) == 4 and a["intensity"].tolist() == [300, 65535, 0, 1] and a["ring"].tolist() == [-3, 7, 0, -128]
     assert a["velocity"].tolist() == [-2.5, 4.0, 0.25, -0.5]
-    pc, extras = R.pointcloud2_to_pointcloud(msg)  # REP-103 -> radarforge
+    pc, extras = R.pointcloud2_to_pointcloud(msg)  # REP-103 -> radarbench
     assert pc.x.tolist() == [-1.0, 2.0, 0.0, -8.0] and pc.y.tolist() == [10.0, 20.0, 5.0, 8.0]
     assert pc.velocity.tolist() == [-2.5, 4.0, 0.25, -0.5] and pc.snr_db.tolist() == [300, 65535, 0, 1]
     assert extras["ring"].tolist() == [-3, 7, 0, -128] and pc.time[0] == 100.25
-    pcs, _ = R.pointcloud2_to_pointcloud(msg, doppler_sign=-1, frame="radarforge")
+    pcs, _ = R.pointcloud2_to_pointcloud(msg, doppler_sign=-1, frame="radarbench")
     assert pcs.velocity[0] == 2.5 and pcs.x[0] == 10.0
     # CDR round trip of the whole message in both byte orders
     for cdr_be in (False, True):
@@ -409,7 +409,7 @@ def test_radarscan_cdr_exact_and_conversion():
     be = R.serialize_radarscan(scan, big_endian=True)
     assert be[:2] == b"\x00\x00" and R.deserialize_radarscan(be) == scan
     pc = R.radarscan_to_pointcloud(s2)
-    assert pc.azimuth_deg[0] == pytest.approx(-math.degrees(0.5))  # ROS + left -> radarforge - (left)
+    assert pc.azimuth_deg[0] == pytest.approx(-math.degrees(0.5))  # ROS + left -> radarbench - (left)
     assert pc.x[0] < 0 and pc.velocity.tolist() == [-2.0, 1.0] and pc.snr_db.tolist() == [30.0, 12.5]
     assert pc.z[1] == pytest.approx(20 * math.sin(0.125))
     back = R.pointcloud_to_radarscan(pc, s2.header)
@@ -495,7 +495,7 @@ def test_carrada_rd_map_simulated_target(tmp_path):
         raw = orad.simulate_frame(wf, [Target(range=r, velocity=v, snr_db=10.0)], rng=k)
         rd = orad.processing.doppler_process(wf.range_compress(raw, "hann"), "hann")  # (rx, doppler, range)
         power = orad.noncoherent_power(rd)  # (doppler, range), velocity ascending
-        # radarforge's ascending axis has 0 m/s at bin n/2 - 1; the preset (FFT-shift layout) at n/2: roll by one
+        # radarbench's ascending axis has 0 m/s at bin n/2 - 1; the preset (FFT-shift layout) at n/2: roll by one
         np.save(d / f"{k:06d}.npy", np.roll(power, 1, axis=0).T.astype(np.float32))  # (range, doppler)
     assert guess_device(d / "000000.npy") == ["npy_maps"]
     frames = list(get_device("npy_maps").open(d))
@@ -566,43 +566,50 @@ def _trunc(tmp_path, data):
 
 
 def test_native_reads_files_written_before_package_rename(tmp_path, monkeypatch):
-    """After the radarforge -> radarforge rename the writer uses the new markers, and files written
-    before it (with "__radarforge__" / "radarforge-recording") must still open, unchanged."""
+    """Files written before the project was renamed carry the OLD markers ("__<old>__" entry and
+    "<old>-recording" format name). They must still open, unchanged; new files use the new markers.
+    The old name is built as "open" + "rad" so a search-and-replace rename can never rewrite it
+    (that is exactly how this compatibility was broken once: the rename rewrote these strings too)."""
+    old_name = "open" + "rad"
     pkg = N.__name__.split(".")[0]
     assert N.META_KEY == f"__{pkg}__" and N.FORMAT_NAME == f"{pkg}-recording"  # follow the package name
+    assert f"__{old_name}__" in N.LEGACY_META_KEYS and f"{old_name}-recording" in N.LEGACY_FORMAT_NAMES
     wf = orad.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, sample_rate=5e6, n_samples=128, n_chirps=8)
-    old = N.write_recording(tmp_path / "old.orad.npz", [Frame(t=2.0, raw=np.ones(wf.raw_shape, complex))],
-                            waveform=wf)
-    with zipfile.ZipFile(old) as z:  # what an radarforge-era file looks like
-        assert "__radarforge__.npy" in z.namelist() or pkg != "radarforge"
-    # pretend the package is now called radarforge
-    monkeypatch.setattr(N, "META_KEY", "__radarforge__")
-    monkeypatch.setattr(N, "FORMAT_NAME", "radarforge-recording")
-    monkeypatch.setattr(N, "LEGACY_META_KEYS", ("__radarforge__",))
-    monkeypatch.setattr(N, "LEGACY_FORMAT_NAMES", ("radarforge-recording",))
-    (f,) = list(open_recording(old, device="radarforge"))
-    assert f.t == 2.0 and f.waveform == wf and np.array_equal(f.raw, np.ones(wf.raw_shape))
-    new = N.write_recording(tmp_path / "new.orad.npz", [Frame(t=3.0, rd=np.ones((2, 2)))])
+    raw = (np.arange(np.prod(wf.raw_shape)).reshape(wf.raw_shape) * (1 - 0.5j)).astype(complex)
+    # a genuine pre-rename file: same writer, old markers (that is all the old writer did differently)
+    with monkeypatch.context() as m:
+        m.setattr(N, "META_KEY", f"__{old_name}__")
+        m.setattr(N, "FORMAT_NAME", f"{old_name}-recording")
+        old = N.write_recording(tmp_path / "old.orad.npz", [Frame(t=2.0, raw=raw)], waveform=wf)
+    with zipfile.ZipFile(old) as z:
+        names = z.namelist()
+        assert f"__{old_name}__.npy" in names and N.META_KEY + ".npy" not in names
+        assert json.loads(bytes(np.load(z.open(f"__{old_name}__.npy"))).decode())["format"] == \
+            f"{old_name}-recording"
+    # read with the library exactly as shipped (nothing patched)
+    (f,) = list(open_recording(old, device="radarbench"))
+    assert f.t == 2.0 and f.waveform == wf and np.array_equal(f.raw, raw)
+    new = N.write_recording(tmp_path / "new.orad.npz", [Frame(t=3.0, raw=raw)], waveform=wf)
     with zipfile.ZipFile(new) as z:
-        assert "__radarforge__.npy" in z.namelist() and "__radarforge__.npy" not in z.namelist()
-        hdr = json.loads(bytes(np.load(z.open("__radarforge__.npy"))).decode())
-    assert hdr["format"] == "radarforge-recording"
-    (g,) = list(open_recording(new, device="radarforge"))
-    assert g.t == 3.0
-    # an unrelated format name is still refused
+        assert f"__{pkg}__.npy" in z.namelist() and f"__{old_name}__.npy" not in z.namelist()
+        hdr = json.loads(bytes(np.load(z.open(f"__{pkg}__.npy"))).decode())
+    assert hdr["format"] == f"{pkg}-recording"
+    (g,) = list(open_recording(new, device="radarbench"))
+    assert g.t == 3.0 and g.waveform == f.waveform and np.array_equal(g.raw, f.raw)  # decode identically
+    # an unrelated format name is still refused, under either marker
     hdr["format"] = "something-else"
-    q = tmp_path / "other.orad.npz"
-    np.savez(q, **{"__radarforge__": np.frombuffer(json.dumps(hdr).encode(), np.uint8)})
-    with pytest.raises(ValueError, match="unknown format"):
-        N.read_recording(q)
-
+    for key in (f"__{pkg}__", f"__{old_name}__"):
+        q = tmp_path / "other.orad.npz"
+        np.savez(q, **{key: np.frombuffer(json.dumps(hdr).encode(), np.uint8)})
+        with pytest.raises(ValueError, match="unknown format"):
+            N.read_recording(q)
 
 def test_native_keeps_cfar_snr_db_and_reads_files_without_it(tmp_path):
     """snr_db (over the column noise floor) and cfar_snr_db (over the CFAR's local estimate) are
     different numbers for a strong target; both must survive a save/load. Older files have no
     cfar_snr_db column and still open, with the Detection default (None)."""
 
-    from radarforge.detection import Detection
+    from radarbench.detection import Detection
 
     d = Detection(range=12.0, velocity=-1.5, angle_deg=3.0, snr_db=48.0, power=1e5, range_bin=40,
                   doppler_bin=7, elevation_deg=0.0, cfar_snr_db=20.9)
@@ -619,3 +626,49 @@ def test_native_keeps_cfar_snr_db_and_reads_files_without_it(tmp_path):
     e = Detection(range=1.0, velocity=0.0, angle_deg=0.0, snr_db=10.0, power=1.0, range_bin=1, doppler_bin=0)
     (h,) = list(open_recording(N.write_recording(tmp_path / "e.orad.npz", [Frame(t=0.0, detections=[e])])))
     assert h.detections[0] == e
+
+
+# ---- newer waveform families: save, reload, process, check against truth ----
+def _new_family_waveforms():
+    from radarbench.waveforms import PMCW, NLFMPulse, SteppedFrequency, codes
+    return {
+        "nlfm-pulsed": Pulsed(fc=3.05e9, pulse=NLFMPulse(2e-6, 10e6), pri=40e-6, n_pulses=64, sample_rate=20e6,
+                              n_rx=4),
+        "stepped": SteppedFrequency(fc=9.4e9, n_steps=64, freq_step=2e6, step_interval=20e-6, n_bursts=64, n_rx=4),
+        "pmcw-mimo": PMCW(fc=79e9, code=tuple(codes.mls(7)), chip_rate=500e6, n_periods=128, n_receivers=2,
+                          n_tx=2, accumulate=8),
+    }
+
+
+@pytest.mark.parametrize("name", list(_new_family_waveforms()))
+def test_native_round_trip_of_newer_waveform_families(tmp_path, name):
+    """NLFM pulses, stepped-frequency trains and PMCW (with Hadamard MIMO) are stored exactly:
+    the reloaded waveform equals the original, the samples are bit-identical, and the pipeline
+    on the reloaded frame finds the target at the predicted range AND velocity (truth at mid-dwell)."""
+    wf = _new_family_waveforms()[name]
+    tgt = Target(range=0.55 * wf.max_range, velocity=0.41 * wf.max_velocity, angle_deg=12.0, snr_db=0)
+    raw = orad.simulate_frame(wf, [tgt], rng=1)
+    p = N.write_recording(tmp_path / f"{name}.orad.npz", [Frame(t=0.0, raw=raw)], waveform=wf)
+    (f,) = list(open_recording(p, device="radarbench"))
+    assert f.waveform == wf and type(f.waveform) is type(wf) and np.array_equal(f.raw, raw)
+    settings = orad.PipelineSettings(static_clutter_removal=False) if isinstance(wf, Pulsed) else None
+    d = max(orad.RadarPipeline(f.waveform, settings).process(f.raw).detections, key=lambda x: x.snr_db)
+    truth = tgt.at(wf.dwell_time / 2)
+    assert abs(d.range - truth.range) < 0.3 * wf.range_resolution
+    assert abs(d.velocity - truth.velocity) < 0.25 * wf.velocity_resolution  # Doppler vs truth, sign included
+    assert abs(d.angle_deg - truth.angle_deg) < 2.0
+
+
+def test_native_stores_a_mismatched_filter_in_attrs(tmp_path):
+    """A receive filter is a processing choice, not part of the waveform, but it can travel with the
+    recording (attrs) and must come back exactly, giving the same range profile."""
+    from radarbench.waveforms import MismatchedFilter
+    wf = Pulsed(fc=3e9, pulse=PhaseCodedPulse(tuple(barker(13)), 0.1e-6), pri=20e-6, n_pulses=16, sample_rate=10e6)
+    mf = MismatchedFilter.least_squares(wf.reference(), 39)
+    p = N.write_recording(tmp_path / "mf.orad.npz", [Frame(t=0.0, raw=np.zeros(wf.raw_shape, complex))],
+                          waveform=wf, attrs={"range_filter": mf})
+    with N.read_recording(p) as rec:
+        back = rec.attrs["range_filter"]
+    assert back == mf and np.array_equal(back.array, mf.array)
+    raw = orad.simulate_frame(wf, [Target(range=900.0, snr_db=10)], rng=2)
+    assert np.array_equal(wf.range_compress(raw, back), wf.range_compress(raw, mf))

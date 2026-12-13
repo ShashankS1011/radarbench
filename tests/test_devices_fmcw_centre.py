@@ -17,7 +17,7 @@ How these tests prove it
 The ADC data are written by hand from each device's *own configuration
 numbers* (TI startFreq + slope * adcStartTime, BGT60 lower frequency, Phaser
 output_freq + slope * 10 % of the ramp). They do not reuse the adapter's fc or
-radarforge's simulator. The target velocity sits exactly on a Doppler bin
+radarbench's simulator. The target velocity sits exactly on a Doppler bin
 computed at the true centre frequency. So the pipeline must return it to 0.3 %.
 A start-frequency wavelength would miss by the ratio above, which is larger
 than 0.3 % in every case here (checked in each test). Range and angle are
@@ -32,14 +32,14 @@ import math
 import numpy as np
 import pytest
 
-from radarforge.devices import open_recording
-from radarforge.devices import adi_phaser as P
-from radarforge.devices import infineon as I
-from radarforge.devices import native as N
-from radarforge.devices import sigmf as S
-from radarforge.devices import ti_mmwave as ti
-from radarforge.pipeline import PipelineSettings, RadarPipeline
-from radarforge.waveforms import FMCW, C
+from radarbench.devices import open_recording
+from radarbench.devices import adi_phaser as P
+from radarbench.devices import infineon as I
+from radarbench.devices import native as N
+from radarbench.devices import sigmf as S
+from radarbench.devices import ti_mmwave as ti
+from radarbench.pipeline import PipelineSettings, RadarPipeline
+from radarbench.waveforms import FMCW, C
 
 VEL_TOL = 0.003  # 0.3 % of truth
 
@@ -50,7 +50,7 @@ def strongest(res):
 
 
 def beat(f_first, slope, t_fast, t_abs, r0, v, path):
-    """Dechirped FMCW sample, radarforge sign (Tx * conj(Rx)): exp(j 2 pi ((f_first + S t) tau - S tau^2 / 2)).
+    """Dechirped FMCW sample, radarbench sign (Tx * conj(Rx)): exp(j 2 pi ((f_first + S t) tau - S tau^2 / 2)).
 
     ``t_fast`` is time since the first ADC sample, ``t_abs`` the absolute time
     of each sample (for target motion), ``path`` the extra one-way delay saving
@@ -187,7 +187,7 @@ def test_phaser_velocity_range_at_centre(tmp_path):
 
 
 # --------------------------------------------------------------------------
-# radarforge native and SigMF: the waveform (fc = first ADC sample) survives the file
+# radarbench native and SigMF: the waveform (fc = first ADC sample) survives the file
 # --------------------------------------------------------------------------
 
 WF77 = FMCW(fc=77e9, bandwidth=4e9, chirp_duration=40e-6, sample_rate=6.4e6, n_samples=256, n_chirps=64,
@@ -214,7 +214,7 @@ def test_native_and_sigmf_keep_fc_and_centre(tmp_path, fmt):
     v_true, r0, az = 12 * C / f_centre / (2 * wf.n_chirps * wf.pri), 5.0, -20.0
     raw = _wf77_frame(v_true, r0, az)
     if fmt == "native":
-        from radarforge.devices import Frame
+        from radarbench.devices import Frame
 
         p = N.write_recording(tmp_path / "rec.orad.npz", [Frame(t=0.0, raw=raw, waveform=wf)])
         (fr,) = list(open_recording(p))
@@ -222,7 +222,7 @@ def test_native_and_sigmf_keep_fc_and_centre(tmp_path, fmt):
         S.write_frames(tmp_path / "rec", [raw], wf)
         meta = json.loads((tmp_path / "rec.sigmf-meta").read_text())
         assert meta["captures"][0]["core:frequency"] == pytest.approx(f_centre)  # SigMF: centre frequency
-        assert meta["global"]["radarforge:waveform"]["fc"] == f_first  # exact first-ADC-sample frequency
+        assert meta["global"]["radarbench:waveform"]["fc"] == f_first  # exact first-ADC-sample frequency
         (fr,) = list(open_recording(tmp_path / "rec.sigmf-meta"))
     assert fr.waveform.fc == f_first and fr.waveform.centre_frequency == pytest.approx(f_centre)
     d = strongest(RadarPipeline(fr.waveform).process(fr.raw))

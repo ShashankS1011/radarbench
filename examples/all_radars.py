@@ -9,7 +9,7 @@ Run:  python examples/all_radars.py
 
 import warnings
 
-import radarforge as orad
+import radarbench as orad
 
 setups = {
     "77 GHz FMCW (street)": dict(

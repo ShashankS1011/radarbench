@@ -1,6 +1,6 @@
-# RadarForge
+# RadarBench
 
-**OpenCV for radar.** RadarForge is an open-source radar signal-processing
+**OpenCV for radar.** RadarBench is an open-source radar signal-processing
 toolkit in pure Python and NumPy: small, tested building blocks for every
 step from raw ADC samples to tracked objects, readers for real radars, and a
 desktop app (Studio) for testing whether a new algorithm is really better.
@@ -10,7 +10,7 @@ background: the tutorials start from "a radio wave travels at the speed of
 light" and build up.
 
 ```python
-import radarforge as orad      # RadarForge's Python package
+import radarbench as orad      # RadarBench's Python package
 
 radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
                   sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
@@ -34,6 +34,9 @@ print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_de
 | load data from your own radar | [Tutorial 7: reading a real recording](tutorials/07_real_recordings.md) and [supported radars](devices.md) |
 | test a new algorithm against the stock one | [Tutorial 8: writing a Studio plug-in](tutorials/08_studio_plugin.md) and the [Studio guide](studio.md) |
 | make sharp images by moving the radar (SAR: backprojection, omega-k, moving targets, autofocus) | [Tutorial 9: SAR](tutorials/09_sar.md) and the [SAR guide (from first principles)](sar.md) |
+| pick the right angle-finding method (MUSIC, root-MUSIC, ESPRIT, IAA) and know its limit | [Angle finding (first principles)](angle_finding.md) |
+| build labelled datasets for machine learning | [Machine-learning datasets](ml.md) |
+| predict whether a target will be detected (Swerling, ROC, M-of-N) | [Detection theory](detection_theory.md) |
 | see the maths behind a function | [Theory notes](theory.md) |
 | make processing faster | [Performance](performance.md): optional Numba/CuPy backends, identical results |
 | know where a number comes from | [References](references.md) |
@@ -42,7 +45,7 @@ Each tutorial is runnable: copy its code blocks into one Python session in
 order. Every one of them checks its results against the simulated truth —
 **velocity as well as range** — and the test suite runs them all.
 
-![RadarForge Studio comparing two CFAR detectors on the same frames](img/studio_ab.png)
+![RadarBench Studio comparing two CFAR detectors on the same frames](img/studio_ab.png)
 
 ## Conventions used everywhere
 
@@ -60,4 +63,4 @@ order. Every one of them checks its results against the simulated truth —
   byte from vendor documentation.
 - No device adapter has been checked against a real device's recording yet.
   Always check a new radar on a known target first ([Tutorial 7](tutorials/07_real_recordings.md)).
-- RadarForge is MIT-licensed. Install it with `pip install radarforge` and import it as `radarforge`.
+- RadarBench is MIT-licensed. Install it with `pip install radarbench` and import it as `radarbench`.

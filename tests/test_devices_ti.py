@@ -12,11 +12,11 @@ import struct
 import numpy as np
 import pytest
 
-from radarforge.devices import get_device, list_devices, open_recording
-from radarforge.devices import ti_mmwave as ti
-from radarforge.pipeline import PipelineSettings, RadarPipeline
-from radarforge.simulate import Target, simulate_frame
-from radarforge.waveforms import FMCW, TDMMIMO, C
+from radarbench.devices import get_device, list_devices, open_recording
+from radarbench.devices import ti_mmwave as ti
+from radarbench.pipeline import PipelineSettings, RadarPipeline
+from radarbench.simulate import Target, simulate_frame
+from radarbench.waveforms import FMCW, TDMMIMO, C
 
 # A realistic xWR18xx / IWR6843ISK style configuration (3 TX TDM, TX order 1, 3, 2).
 CFG_3TX = """% xwr18xx style profile

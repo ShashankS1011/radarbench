@@ -1,4 +1,4 @@
-# Contributing to RadarForge
+# Contributing to RadarBench
 
 Thank you for helping. This page explains how to set up a development copy, what a good
 change looks like, and how releases are made. No prior open-source experience is assumed.
@@ -6,8 +6,8 @@ change looks like, and how releases are made. No prior open-source experience is
 ## 1. Set up a development copy
 
 ```bash
-git clone https://github.com/fahmeddd/radarforge.git
-cd radarforge
+git clone https://github.com/fahmeddd/radarbench.git
+cd radarbench
 python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
 python -m pip install -e ".[dev]"
@@ -59,9 +59,9 @@ PyPI checks a signed statement from GitHub saying which repository and workflow 
 
 1. Sign in at <https://pypi.org> (create an account and turn on two-factor authentication).
 2. Go to **Your account -> Publishing -> Add a new pending publisher** and fill in:
-   - PyPI Project Name: `radarforge`
+   - PyPI Project Name: `radarbench`
    - Owner: `fahmeddd`
-   - Repository name: `radarforge`
+   - Repository name: `radarbench`
    - Workflow name: `release.yml`
    - Environment name: `pypi`
 3. On GitHub, open the repository **Settings -> Environments -> New environment**, name it
@@ -72,12 +72,12 @@ PyPI checks a signed statement from GitHub saying which repository and workflow 
    skips the PyPI upload and the GitHub release (those only run for a pushed `v*` tag).
 
 **GitHub Pages** for the docs: **Settings -> Pages -> Build and deployment -> Source:
-GitHub Actions**. The site appears at <https://fahmeddd.github.io/radarforge/> after the
+GitHub Actions**. The site appears at <https://fahmeddd.github.io/radarbench/> after the
 next push to `main`.
 
 ### Each release
 
-1. Set the version in **one place**: `__version__` in `radarforge/__init__.py`
+1. Set the version in **one place**: `__version__` in `radarbench/__init__.py`
    (packaging reads it from there).
 2. Move the `## [Unreleased]` notes in `CHANGELOG.md` under a new version heading.
 3. Commit, then tag and push:
@@ -99,7 +99,7 @@ app "cannot be opened" (right-click the app -> **Open** -> **Open**).
 ```bash
 python -m pip install ".[studio,hdf5]" pyinstaller
 pyinstaller packaging/studio.spec --noconfirm --clean
-# run: dist/RadarForgeStudio/RadarForgeStudio   (Windows: RadarForgeStudio.exe)
+# run: dist/RadarBenchStudio/RadarBenchStudio   (Windows: RadarBenchStudio.exe)
 ```
 
 ## Code of conduct

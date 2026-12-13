@@ -14,10 +14,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import coffeecan as cc
-from radarforge import sar
-from radarforge.simulate import CartesianTarget
+import radarbench as orad
+from radarbench import coffeecan as cc
+from radarbench import sar
+from radarbench.simulate import CartesianTarget
 
 C = orad.C
 RECT = sar.window_irf("rect")
@@ -485,7 +485,7 @@ def test_extended_patch_shows_fully_developed_speckle():
 # ---------------------------------------------------------------- Studio API
 
 def test_studio_scenes_and_metrics_contract():
-    from radarforge import registry
+    from radarbench import registry
 
     assert {"backprojection", "omega_k"} <= set(sar.IMAGE_FORMERS)
     assert registry.get("sar_image", "backprojection") is sar.IMAGE_FORMERS["backprojection"]
@@ -526,10 +526,10 @@ def test_close_pair_is_resolved_untapered_and_merged_by_a_hann_aperture():
 
 # ---------------------------------------------------------------- MIT's real recording (optional)
 
-MIT_DIR = os.environ.get("RADARFORGE_MIT_COFFEECAN_DIR")
+MIT_DIR = os.environ.get("RADARBENCH_MIT_COFFEECAN_DIR")
 
 
-@pytest.mark.skipif(not MIT_DIR, reason="set RADARFORGE_MIT_COFFEECAN_DIR to MIT's SAR files to run")
+@pytest.mark.skipif(not MIT_DIR, reason="set RADARBENCH_MIT_COFFEECAN_DIR to MIT's SAR files to run")
 def test_mit_warehouse_recording_matches_mits_published_image():
     """MIT OCW 'Build a Small Radar' (G. L. Charvat, CC BY-NC-SA): towardswarehouse.wav.
     Our backprojection reproduces the bright scatterers of MIT's final_image.jpg (positions read

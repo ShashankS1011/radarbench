@@ -6,7 +6,7 @@ The short version is below; the linked text is the full, binding one.
 
 ## Our pledge
 
-We want taking part in RadarForge to be a harassment-free experience for everyone,
+We want taking part in RadarBench to be a harassment-free experience for everyone,
 regardless of age, body size, visible or invisible disability, ethnicity, sex
 characteristics, gender identity and expression, level of experience, education,
 socio-economic status, nationality, personal appearance, race, religion, or sexual identity

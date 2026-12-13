@@ -19,10 +19,10 @@ import struct
 import numpy as np
 import pytest
 
-from radarforge.devices import open_recording
-from radarforge.devices import omnipresense as O
-from radarforge.devices import ros as R
-from radarforge.devices import ti_mmwave as ti
+from radarbench.devices import open_recording
+from radarbench.devices import omnipresense as O
+from radarbench.devices import ros as R
+from radarbench.devices import ti_mmwave as ti
 
 _AXIS_KEY = {"range": "range", "doppler": "velocity", "angle": "angle_deg"}
 
@@ -41,7 +41,7 @@ def check_axes(fr):
 
 def test_aeris10_axes_v3(tmp_path):
     from test_aeris10 import aeris_frame
-    from radarforge import aeris10 as ae
+    from radarbench import aeris10 as ae
 
     p = tmp_path / "cap.bin"
     p.write_bytes(ae.build_stream(aeris_frame([(800, 20.0)])))
@@ -99,12 +99,12 @@ def test_omnipresense_snr_db_is():
 
 
 def test_ros_pointcloud2_snr_db_is(tmp_path):
-    from radarforge.pointcloud import PointCloud
+    from radarbench.pointcloud import PointCloud
 
     pc = PointCloud(x=np.array([1.0]), y=np.array([5.0]), z=np.array([0.0]), range=np.array([np.hypot(1, 5)]),
                     velocity=np.array([0.5]), azimuth_deg=np.array([11.3]), elevation_deg=np.array([0.0]),
                     snr_db=np.array([12.0]), frame=np.array([0]), time=np.array([0.0]))
-    snr_msg = R.pointcloud_to_pointcloud2(pc, R.Header(1, 0, "r"))  # field "snr" in dB (radarforge's writer)
+    snr_msg = R.pointcloud_to_pointcloud2(pc, R.Header(1, 0, "r"))  # field "snr" in dB (radarbench's writer)
     arr = np.zeros(1, [("x", "<f4"), ("y", "<f4"), ("z", "<f4"), ("velocity", "<f4"), ("rcs", "<f4")])
     rcs_msg = R.array_to_pointcloud2(arr, R.Header(2, 0, "r"))
     bag = R.write_rosbag2(tmp_path / "b.db3", [("/a", "sensor_msgs/msg/PointCloud2", 1, snr_msg),

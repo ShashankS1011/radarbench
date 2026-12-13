@@ -1,6 +1,6 @@
 # Tutorial 4: tracking objects from frame to frame
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/04_tracking.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/04_tracking.ipynb)
 
 **What you will learn:** why single-frame detections are not enough; how a
 filter blends a prediction with a noisy measurement (alpha–beta filter, then
@@ -40,7 +40,7 @@ values smooth more but react slowly to manoeuvres.
 
 ```python
 import numpy as np
-import radarforge as orad
+import radarbench as orad
 
 rng = np.random.default_rng(0)
 dt, true_v = 0.1, -2.0
@@ -123,7 +123,7 @@ in units of uncertainty) and ignores pairs beyond a gate. A new detection
 starts a *tentative* track; after 3 hits it is *confirmed*; after 3 misses it
 is dropped. That is how one-frame false alarms are rejected.
 
-RadarForge's `Tracker` assigns detections to tracks with optimal global
+RadarBench's `Tracker` assigns detections to tracks with optimal global
 nearest neighbour (GNN) by default, and also offers JPDA for closely spaced
 targets and an IMM for manoeuvring ones; the [tracking guide](../tracking.md)
 explains each from first principles.
@@ -167,13 +167,13 @@ assert rms_velocity_error(trk_scores) < radar.velocity_resolution
 ```text
 Single-frame detections vs truth
 target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-car             0.97      -0.00m      0.01m   -0.01m/s  0.01    0.12°
-pedestrian      1.00       0.00m      0.00m    0.00m/s  0.00    0.05°
+car             0.97      -0.00m      0.00m   -0.01m/s  0.01    0.12°
+pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.05°
 
 Confirmed tracks vs truth
 target            Pd  range bias  range rms  vel bias  vel rms  ang rms
 car             1.00      -0.02m      0.02m   -0.01m/s  0.01    0.08°
-pedestrian      1.00      -0.00m      0.00m   -0.00m/s  0.00    0.03°
+pedestrian      1.00      -0.01m      0.01m   -0.00m/s  0.00    0.03°
 ```
 
 The pedestrian is detected in every frame, the car in 97 % of frames (it
@@ -208,7 +208,7 @@ by combining Doppler with how the bearing changed over 4 seconds.
 
 <!-- notebook-code
 # Picture it: confirmed tracks (top-down) against the true paths
-from radarforge.plotting import plot_tracks
+from radarbench.plotting import plot_tracks
 import matplotlib.pyplot as plt
 ax = plot_tracks([tr for tr in tracker.tracks if tr.confirmed])
 tt = np.linspace(0, 4, 50)

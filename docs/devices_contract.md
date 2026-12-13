@@ -1,9 +1,9 @@
 # Device compatibility — contract (v1)
 
-Goal: radarforge should work with *anyone's* radar. Each radar product or data
-format gets an **adapter** in `radarforge/devices/` that turns its files/streams
-into `radarforge.devices.Frame` objects (see the module docstring of
-`radarforge/devices/__init__.py`, owned by main). Adapters self-register with
+Goal: radarbench should work with *anyone's* radar. Each radar product or data
+format gets an **adapter** in `radarbench/devices/` that turns its files/streams
+into `radarbench.devices.Frame` objects (see the module docstring of
+`radarbench/devices/__init__.py`, owned by main). Adapters self-register with
 `@register_device`; `list_devices()`, `guess_device(path)` and
 `open_recording(path, device=...)` find them. Studio will list them in its
 "Open file" dialog.
@@ -15,13 +15,13 @@ into `radarforge.devices.Frame` objects (see the module docstring of
    re-implement and credit.
 2. Set `kind` correctly (raw / rd / points / tracks / speed) and, when the
    device's configuration is known (from a config file, header or
-   parameters), provide an radarforge `Waveform` so the pipeline can process raw
+   parameters), provide a radarbench `Waveform` so the pipeline can process raw
    data unchanged.
-3. Convert to radarforge conventions: velocity **+ = receding**; coordinates are
+3. Convert to radarbench conventions: velocity **+ = receding**; coordinates are
    right-handed with **x to the RIGHT when looking along boresight, y along
    boresight, z up**; azimuth positive toward +x, elevation positive toward
    +z; metres, m/s, degrees. (Note ROS REP-103 and most vehicle datasets use
-   x forward, y LEFT: x_radarforge = -y_theirs, y_radarforge = x_theirs.) Document
+   x forward, y LEFT: x_radarbench = -y_theirs, y_radarbench = x_theirs.) Document
    the device's own convention and the conversion. Every adapter whose Doppler
    sign cannot be proven from documentation must accept **`doppler_sign=+1|-1`**
    (same name and meaning everywhere: multiplies the velocity after the
@@ -41,13 +41,13 @@ into `radarforge.devices.Frame` objects (see the module docstring of
 4. Ship tests in its own file (`tests/test_devices_<family>.py`) that build
    data **byte-for-byte from the documented format** (a writer/encoder in the
    test or adapter), decode it, and check values exactly; for raw/rd kinds
-   also simulate a target with radarforge's simulator, encode it in the device's
+   also simulate a target with radarbench's simulator, encode it in the device's
    format, decode, run `RadarPipeline`, and check **range and velocity
    (Doppler vs truth)**.
 5. Leave `hardware_verified = False` (nothing here is tested on real devices)
    and say so in the docstring, with what to check first on real hardware.
 6. Optional dependencies (h5py, pyserial, ...) must be imported lazily inside
-   functions so `import radarforge` never fails; tests that need them use
+   functions so `import radarbench` never fails; tests that need them use
    `pytest.importorskip`.
 7. First-principles docstrings for beginners; no references to any employer,
    or to its products.
@@ -55,11 +55,11 @@ into `radarforge.devices.Frame` objects (see the module docstring of
 ## Ownership
 | Owner | Files |
 |---|---|
-| main | `radarforge/devices/__init__.py`, this contract, `radarforge/aeris10.py` (AERIS-10 adapter wrapper may be added by main) |
-| ti-engineer | `radarforge/devices/ti_mmwave.py`, `tests/test_devices_ti.py` |
-| sensors-engineer | `radarforge/devices/acconeer.py`, `radarforge/devices/infineon.py`, `radarforge/devices/omnipresense.py`, `tests/test_devices_sensors.py` |
-| sdr-engineer | `radarforge/devices/sigmf.py`, `radarforge/devices/adi_phaser.py`, `radarforge/devices/cw_audio.py`, `tests/test_devices_sdr.py` |
-| datasets-engineer | `radarforge/devices/native.py`, `radarforge/devices/ros.py`, `radarforge/devices/datasets_auto.py`, `tests/test_devices_datasets.py` |
+| main | `radarbench/devices/__init__.py`, this contract, `radarbench/aeris10.py` (AERIS-10 adapter wrapper may be added by main) |
+| ti-engineer | `radarbench/devices/ti_mmwave.py`, `tests/test_devices_ti.py` |
+| sensors-engineer | `radarbench/devices/acconeer.py`, `radarbench/devices/infineon.py`, `radarbench/devices/omnipresense.py`, `tests/test_devices_sensors.py` |
+| sdr-engineer | `radarbench/devices/sigmf.py`, `radarbench/devices/adi_phaser.py`, `radarbench/devices/cw_audio.py`, `tests/test_devices_sdr.py` |
+| datasets-engineer | `radarbench/devices/native.py`, `radarbench/devices/ros.py`, `radarbench/devices/datasets_auto.py`, `tests/test_devices_datasets.py` |
 | compat-reviewer | `tests/test_review_devices.py`, `.team/compat_review_log.md` |
 Existing team: core-engineer (registry/pipeline/bench), studio-engineer (Studio app), reviewer (core/studio/AERIS-10).
 

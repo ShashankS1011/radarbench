@@ -8,11 +8,11 @@ import tarfile
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge.devices import get_device, guess_device, list_devices, open_recording
-from radarforge.devices import adi_phaser as ph
-from radarforge.devices import cw_audio as cwa
-from radarforge.devices import sigmf as sm
+import radarbench as orad
+from radarbench.devices import get_device, guess_device, list_devices, open_recording
+from radarbench.devices import adi_phaser as ph
+from radarbench.devices import cw_audio as cwa
+from radarbench.devices import sigmf as sm
 
 C = orad.C
 
@@ -186,7 +186,7 @@ def test_pulsed_sigmf_pipeline_with_annotations(tmp_path):
     raw = orad.simulate_frame(wf, [tgt], rng=3)
     sm.write_frames(tmp_path / "pu", [raw], wf, annotate_pulses=True)
     meta = json.loads((tmp_path / "pu.sigmf-meta").read_text())
-    assert meta["global"]["core:extensions"] == [{"name": "radarforge", "version": "1.0.0", "optional": True}]
+    assert meta["global"]["core:extensions"] == [{"name": "radarbench", "version": "1.0.0", "optional": True}]
     assert len(meta["annotations"]) == 32 and meta["annotations"][1]["core:sample_start"] == 400
     fr = next(open_recording(tmp_path / "pu.sigmf-meta", "sigmf", timing="annotations"))
     # strongest detection within a few range cells: an LFM pulse couples range and Doppler,
@@ -200,7 +200,7 @@ def test_pulsed_sigmf_pipeline_with_annotations(tmp_path):
 
 
 def test_foreign_sigmf_with_sync_channel_offsets_and_if(tmp_path):
-    """A recording with no radarforge fields: user gives waveform + timing; chirps found from a sync channel."""
+    """A recording with no radarbench fields: user gives waveform + timing; chirps found from a sync channel."""
     wf = _fmcw()
     tgt = orad.Target(range=25.0, velocity=-2.0, snr_db=10)
     raw = orad.simulate_frame(wf, [tgt], rng=4)[0]  # (64, 128)
@@ -214,7 +214,7 @@ def test_foreign_sigmf_with_sync_channel_offsets_and_if(tmp_path):
         sync[s:s + 128] = 0.5
     data = data * np.exp(2j * np.pi * f_if * np.arange(n) / wf.sample_rate)  # tone offset, as on the Phaser
     sm.write_sigmf(tmp_path / "foreign", np.vstack([data / 20, sync]), wf.sample_rate, "cf32_le")
-    with pytest.raises(ValueError, match="radarforge:waveform"):
+    with pytest.raises(ValueError, match="radarbench:waveform"):
         next(open_recording(tmp_path / "foreign.sigmf-meta", "sigmf"))
     for kw in (dict(timing="pri", pri_samples=pri, pulse_offset=off),
                dict(timing="sync", sync_channel=1, pri_samples=pri),
@@ -276,7 +276,7 @@ def test_phaser_waveform_matches_adi_example():
     assert ph.start_offset_samples(4e6, 300e-6) == int((0 + 0.1 * (300 / 1e6)) * 4e6) == 119  # as ADI's float math
     assert wf.slope == pytest.approx(slope) and wf.pri == pytest.approx(0.5e-3)
     assert wf.fc == pytest.approx(9.9e9 + slope * 30e-6)
-    # radarforge range axis == ADI's dist = (freq - signal_freq) * c / (2 * slope) at the beat frequency
+    # radarbench range axis == ADI's dist = (freq - signal_freq) * c / (2 * slope) at the beat frequency
     f_b = 1000 * wf.sample_rate / wf.n_samples
     assert wf.range_axis()[1000] == pytest.approx(f_b * C / (2 * slope))
     wf2 = ph.phaser_fmcw(**CFG, n_rx=2)
@@ -284,7 +284,7 @@ def test_phaser_waveform_matches_adi_example():
 
 
 def _phaser_if_physics(cfg, tgt, n_frames, rng):
-    """Independent model of the Phaser frequency plan (not radarforge's echo()):
+    """Independent model of the Phaser frequency plan (not radarbench's echo()):
     chirping LO phi(t) at vco = output + signal + center; Tx = LO - (center + signal tone);
     Rx mixer = LO(t) * conj(echo); Pluto shifts down by center. Returns ADI-format chirps."""
     fs, f_sig, f0 = cfg["sample_rate"], cfg["signal_freq"], cfg["output_freq"]
@@ -490,19 +490,68 @@ def test_phaser_claims_npy_only_with_config_sidecar(tmp_path):
 
 
 def test_sigmf_reads_files_written_before_package_rename(tmp_path, monkeypatch):
-    """The SigMF extension namespace follows the package name. After radarforge -> radarforge the
-    writer emits radarforge:* keys, and files with the old radarforge:* keys still decode identically."""
+    """The SigMF extension namespace follows the package name: new files carry radarbench:* keys.
+    Files written before the rename carry <old>:* keys (and declare the <old> extension) and must
+    still decode identically. The old name is built as "open" + "rad" so a search-and-replace rename
+    can never rewrite it (that is how this compatibility was broken once)."""
+    old_name = "open" + "rad"
+    assert old_name in sm.LEGACY_EXT_NAMES and sm.EXT_NAME == sm.__name__.split(".")[0]
     wf = _fmcw()
     raw = orad.simulate_frame(wf, [orad.Target(range=25.0, velocity=-2.0, snr_db=10)], rng=4)
-    sm.write_frames(tmp_path / "old", [raw], wf)
-    assert "radarforge:waveform" in json.loads((tmp_path / "old.sigmf-meta").read_text())["global"] \
-        or sm.EXT_NAME != "radarforge"
-    monkeypatch.setattr(sm, "EXT_NAME", "radarforge")
-    monkeypatch.setattr(sm, "LEGACY_EXT_NAMES", ("radarforge",))
+    # a genuine pre-rename file: same writer, old namespace (that is all the old writer did differently)
+    with monkeypatch.context() as m:
+        m.setattr(sm, "EXT_NAME", old_name)
+        sm.write_frames(tmp_path / "old", [raw], wf)
+    g_old = json.loads((tmp_path / "old.sigmf-meta").read_text())["global"]
+    assert f"{old_name}:waveform" in g_old and not any(k.startswith(sm.EXT_NAME + ":") for k in g_old)
+    assert g_old["core:extensions"][0]["name"] == old_name
+    # read and write with the library exactly as shipped (nothing patched)
     (a,) = list(open_recording(tmp_path / "old.sigmf-meta", "sigmf"))
     sm.write_frames(tmp_path / "new", [raw], wf)
     g = json.loads((tmp_path / "new.sigmf-meta").read_text())["global"]
-    assert "radarforge:waveform" in g and not any(k.startswith("radarforge:") for k in g)
-    assert g["core:extensions"][0]["name"] == "radarforge"
+    assert f"{sm.EXT_NAME}:waveform" in g and not any(k.startswith(old_name + ":") for k in g)
+    assert g["core:extensions"][0]["name"] == sm.EXT_NAME
     (b,) = list(open_recording(tmp_path / "new.sigmf-meta", "sigmf"))
-    assert a.waveform == b.waveform == wf and np.allclose(a.raw, b.raw)
+    assert a.waveform == b.waveform == wf and np.array_equal(a.raw, b.raw)
+    # pulse-start annotations labelled with the old namespace are still found
+    rec = sm.read_sigmf(tmp_path / "old.sigmf-meta")
+    rec.annotations = [{"core:sample_start": 0, "core:label": f"{old_name}:pulse"},
+                       {"core:sample_start": 10, "core:label": f"{sm.EXT_NAME}:pulse"}]
+    assert list(sm.pulse_starts(rec, "annotations")) == [0, 10]
+
+
+# ---- newer waveform families through SigMF ----
+def _sigmf_new_families():
+    from radarbench.waveforms import PMCW, NLFMPulse, SteppedFrequency, codes
+    return {
+        "nlfm-pulsed": orad.Pulsed(fc=3.05e9, pulse=NLFMPulse(2e-6, 10e6), pri=40e-6, n_pulses=64,
+                                   sample_rate=20e6, n_rx=4),
+        "stepped": SteppedFrequency(fc=9.4e9, n_steps=64, freq_step=2e6, step_interval=20e-6, n_bursts=64, n_rx=4),
+        "pmcw-mimo": PMCW(fc=79e9, code=tuple(codes.mls(7)), chip_rate=500e6, n_periods=128, n_receivers=2,
+                          n_tx=2, accumulate=8),
+    }
+
+
+@pytest.mark.parametrize("name", list(_sigmf_new_families()))
+def test_sigmf_round_trip_of_newer_waveform_families(tmp_path, name):
+    """The waveform description survives JSON (complex codes, window tuples, tx positions), the stream
+    rate is right (ADC rate, chip rate for PMCW, step rate for stepped frequency, whose rows are one
+    gated sample per pulse), and the reloaded frame gives range AND velocity against truth."""
+    wf = _sigmf_new_families()[name]
+    expected_rate = {"nlfm-pulsed": 20e6, "stepped": 1 / 20e-6, "pmcw-mimo": 500e6}[name]
+    assert sm.stream_sample_rate(wf) == pytest.approx(expected_rate)
+    assert sm.waveform_from_dict(json.loads(json.dumps(sm.waveform_to_dict(wf)))) == wf
+    tgt = orad.Target(range=0.55 * wf.max_range, velocity=0.41 * wf.max_velocity, angle_deg=12.0, snr_db=0)
+    raw = orad.simulate_frame(wf, [tgt], rng=1)
+    sm.write_frames(tmp_path / name, [raw, raw], wf)
+    meta = json.loads((tmp_path / f"{name}.sigmf-meta").read_text())["global"]
+    assert meta["core:sample_rate"] == pytest.approx(expected_rate)
+    frames = list(open_recording(tmp_path / f"{name}.sigmf-meta", "sigmf"))
+    assert len(frames) == 2
+    f = frames[1]
+    assert f.waveform == wf and np.allclose(f.raw, raw, atol=1e-6 * np.abs(raw).max())  # cf32 rounding
+    settings = orad.PipelineSettings(static_clutter_removal=False) if isinstance(wf, orad.Pulsed) else None
+    d = max(orad.RadarPipeline(f.waveform, settings).process(f.raw).detections, key=lambda x: x.snr_db)
+    truth = tgt.at(wf.dwell_time / 2)
+    assert abs(d.range - truth.range) < 0.3 * wf.range_resolution
+    assert abs(d.velocity - truth.velocity) < 0.25 * wf.velocity_resolution  # Doppler vs truth, sign included

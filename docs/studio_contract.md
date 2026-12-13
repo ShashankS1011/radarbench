@@ -1,7 +1,7 @@
-# RadarForge Studio — interface contract (v1)
+# RadarBench Studio — interface contract (v1)
 
-Shared agreement between the core engine (`radarforge.registry`, `radarforge.bench`,
-`radarforge.pipeline`) and the desktop app (`radarforge.studio`). Change it only by
+Shared agreement between the core engine (`radarbench.registry`, `radarbench.bench`,
+`radarbench.pipeline`) and the desktop app (`radarbench.studio`). Change it only by
 agreement; note every change in the changelog at the bottom.
 
 ## Goal
@@ -10,10 +10,10 @@ as a small Python plugin, run it side by side with the stock chain on the same
 data, and see objectively whether it is better: detection rate, false alarms,
 range / **velocity (Doppler vs truth)** / angle errors, and run time.
 
-## 1. Stage registry — `radarforge/registry.py` (owner: core engineer)
+## 1. Stage registry — `radarbench/registry.py` (owner: core engineer)
 
 ```python
-from radarforge.registry import register, get, available, StageContext
+from radarbench.registry import register, get, available, StageContext
 
 @register("cfar", "my_cfar", description="one line shown in the app")
 def my_cfar(power, ctx):              # power: (n_doppler, n_range) float
@@ -39,7 +39,7 @@ stages; None for clutter), `frame_index`.
 `load_plugin(path) -> list[(kind, name)]` imports a .py file (fresh each call)
 and returns what it registered.
 
-## 2. Pipeline — `radarforge/pipeline.py` (owner: core engineer)
+## 2. Pipeline — `radarbench/pipeline.py` (owner: core engineer)
 
 `PipelineSettings` gains: `clutter: str | callable = "notch"` (the existing
 `static_clutter_removal` bool stays and maps True->"notch", False->"none");
@@ -48,10 +48,10 @@ and returns what it registered.
 defaults must not change (all current tests keep passing). The CW
 single-range-bin case and TDM-MIMO must keep working with custom stages.
 
-## 3. Benchmark engine — `radarforge/bench.py` (owner: core engineer)
+## 3. Benchmark engine — `radarbench/bench.py` (owner: core engineer)
 
 ```python
-from radarforge.bench import SCENARIOS, Scenario, FileSource, run_chain, compare
+from radarbench.bench import SCENARIOS, Scenario, FileSource, run_chain, compare
 
 sc = SCENARIOS["street_77ghz"]          # Scenario
 run = run_chain(sc, settings)           # ChainRun
@@ -78,16 +78,16 @@ cmp = compare(sc, settings_a, settings_b)   # {"a": summary, "b": summary, "tabl
 - Matching tolerance scales with the waveform (about 3 range bins / 2 velocity bins).
 - GUI-free and fully tested (`tests/test_bench.py`).
 
-## 4. Desktop app — `radarforge/studio/` (owner: studio engineer)
+## 4. Desktop app — `radarbench/studio/` (owner: studio engineer)
 
 - PySide6 + pyqtgraph, optional install `pip install -e ".[studio]"`, entry point
-  `radarforge-studio`. Must run on Windows, macOS and Linux (pathlib, no POSIX-only calls).
+  `radarbench-studio`. Must run on Windows, macOS and Linux (pathlib, no POSIX-only calls).
 - Source panel: scenario picker (from `SCENARIOS`), or open a file (raw binary,
   TI DCA1000 .bin, coffee-can .wav) with its waveform parameters.
 - Two chains side by side, **A (baseline)** and **B (candidate)**, each a set
   of dropdowns per stage populated from `registry.available(kind)` plus key
   parameters (Pfa, guard/train cells, windows).
-- Plugins: a plugins folder (default `~/.radarforge/plugins`, plus "Open
+- Plugins: a plugins folder (default `~/.radarbench/plugins`, plus "Open
   plugin..."), **Reload** button re-imports them; errors shown in a log panel,
   never crash the app.
 - Views: range-Doppler maps A and B with detections and truth markers; a CFAR
@@ -97,7 +97,7 @@ cmp = compare(sc, settings_a, settings_b)   # {"a": summary, "b": summary, "tabl
   step, frame slider).
 - Every stage control has a plain-language tooltip explaining what the stage
   does from first principles (users may be beginners).
-- Headless batch mode: `radarforge-studio --batch --scenario NAME [--plugin FILE]
+- Headless batch mode: `radarbench-studio --batch --scenario NAME [--plugin FILE]
   --b cfar=NAME[,angle=NAME,...]` prints the compare table (usable in CI).
 - `--screenshot PATH` renders the window offscreen to a PNG and exits (for checks).
 
@@ -123,10 +123,10 @@ as a beginner-friendly template with first-principles comments.
   `train`, `exclude`, `cell`. Studio runs A and B in one pass via
   `compare(progress=...)` in a QThread.
 - v1.2 (studio): extra file sources — AERIS-10 captures and any adapter from
-  `radarforge.devices` (docs/devices_contract.md). Routing by adapter kind: raw ->
+  `radarbench.devices` (docs/devices_contract.md). Routing by adapter kind: raw ->
   full chains; rd -> CFAR + detection filter on the ready-made map
   (`studio.core.MapSource`, `run_map_compare`); points/speed/tracks ->
-  detection filter + radarforge tracker, display only. Studio builds
+  detection filter + radarbench tracker, display only. Studio builds
   `bench.FrameScore` positionally and calls `bench.summarize(scores)` for these.
   Metrics table adds `detections_per_frame`; truth-based rows read n/a without truth.
 
@@ -167,7 +167,7 @@ as a beginner-friendly template with first-principles comments.
   - New built-in detection filter `sidelobes` (optional): drops detections explainable as a
     stronger target's measured range/Doppler sidelobes (`registry.point_spread_envelope`).
   - New stage kind `sar_image` (`f(raw, ctx_dict) -> complex image`), built-ins registered by
-    `radarforge.sar`; not part of `RadarPipeline`.
+    `radarbench.sar`; not part of `RadarPipeline`.
 - v1.5 (studio): FileParams.doppler_sign and make_device_source(..., doppler_sign=±1)
   pass the devices-contract doppler_sign to adapters that accept it (raw =
   pulse-order reversal, AERIS-10 = axis flip). Batch adds --doppler-sign, plus a
@@ -177,7 +177,7 @@ as a beginner-friendly template with first-principles comments.
   error rows ignore differences below 1/20 of range_bin / velocity_bin.
 - v1.6 (core, requested by tracking-engineer; backward compatible): `run_chain` / `compare`
   take `track=False | True | {Tracker kwargs, "scorer": {TrackScorer kwargs}}`. Each chain
-  then runs its own `radarforge.tracking.Tracker` on the detections (untimed) and a
+  then runs its own `radarbench.tracking.Tracker` on the detections (untimed) and a
   `TrackScorer` against `all_truth` (the scenario's own CartesianTarget objects when it has
   them, so 2-D velocity error is measured). `summary["tracking"]` = TrackScorer summary
   without `per_track` / `per_truth`; `ChainRun.tracks` (per-frame copies) and

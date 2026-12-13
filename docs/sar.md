@@ -183,15 +183,15 @@ between them (the scene `coffee_can_close_pair` shows this).
 MIT's course published a coffee-can SAR recording made outside a warehouse
 (MIT OpenCourseWare, *Build a Small Radar System Capable of Sensing Range,
 Doppler, and Synthetic Aperture Radar Imaging*, Gregory L. Charvat, 2011,
-licensed CC BY-NC-SA). RadarForge does not include the data or any of MIT's
+licensed CC BY-NC-SA). RadarBench does not include the data or any of MIT's
 code; MIT's scripts were read only for the radar's parameters. To try it,
 download the SAR files from MIT OCW and run
 `sar.load_coffeecan_sar("towardswarehouse.wav", preset="mit_example", reverse=True)`
 (tutorial 9, section 5). The test
 `test_mit_warehouse_recording_matches_mits_published_image` runs when the
-environment variable `RADARFORGE_MIT_COFFEECAN_DIR` points at the files.
+environment variable `RADARBENCH_MIT_COFFEECAN_DIR` points at the files.
 
-What RadarForge's own processing gives (backprojection and omega-k, Hann window
+What RadarBench's own processing gives (backprojection and omega-k, Hann window
 across the sweep, mean over positions removed as MIT does):
 
 * **Parsing.** 55 rail positions, the same number MIT's script finds; sweep

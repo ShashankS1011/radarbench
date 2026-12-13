@@ -3,7 +3,7 @@
 Run:  python examples/track_targets.py
 """
 
-import radarforge as orad
+import radarbench as orad
 
 radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
                   sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
@@ -39,7 +39,7 @@ print(f"  truth: car ({car.vx}, {car.vy}) m/s, pedestrian ({person.vx}, {person.
 print("The tracker recovers full 2-D velocity although each detection measures only the radial part.")
 
 try:
-    from radarforge.plotting import plot_tracks
+    from radarbench.plotting import plot_tracks
 
     ax = plot_tracks([tr for tr in tracker.tracks if tr.confirmed], detections_history=history)
     ax.figure.savefig("tracks.png", dpi=120)

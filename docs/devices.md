@@ -1,12 +1,12 @@
 # Supported radars and recording formats
 
-radarforge reads data from many radars through **device adapters**
-(`radarforge/devices/`). Each adapter turns one product's files or stream into
-`radarforge.devices.Frame` objects, so the rest of radarforge (pipeline, CFAR,
+radarbench reads data from many radars through **device adapters**
+(`radarbench/devices/`). Each adapter turns one product's files or stream into
+`radarbench.devices.Frame` objects, so the rest of radarbench (pipeline, CFAR,
 tracker, point clouds, Studio) works the same whatever radar made the data.
 
 ```python
-from radarforge.devices import list_devices, guess_device, open_recording
+from radarbench.devices import list_devices, guess_device, open_recording
 
 print(list_devices())                        # every adapter: (name, kind, description)
 print(guess_device("capture.bin"))           # which adapters recognise this file
@@ -27,7 +27,7 @@ what to check first when you try a real unit.
 
 A radar file is just a long row of bytes. To turn it into something you can
 measure range and speed from, a reader has to answer five questions. Every
-adapter in radarforge is these five answers written down for one product.
+adapter in radarbench is these five answers written down for one product.
 
 ### 1.1 How big is one number, and in which byte order?
 
@@ -60,7 +60,7 @@ z = words[0::2] + 1j * words[1::2]          # for plain I Q I Q interleaving
 A radar frame is three-dimensional: **receiver** (which antenna) x **pulse or
 chirp** (slow time, one per transmission) x **sample** (fast time, within one
 transmission). The file stores this 3-D block as a flat row, and the format
-says which index changes fastest. radarforge always wants the cube in the order
+says which index changes fastest. radarbench always wants the cube in the order
 `(n_rx, n_pulses, n_samples)`:
 
 ```python
@@ -82,7 +82,7 @@ is therefore
 
 The adapter reads the slope, sample rate, start frequency, chirp timing and
 antenna layout from the device's configuration (a TI `.cfg`, an Infineon JSON,
-a header). It describes them as an radarforge `Waveform` (`FMCW`, `TDMMIMO`,
+a header). It describes them as a radarbench `Waveform` (`FMCW`, `TDMMIMO`,
 `Pulsed`, `CWDoppler`), and the pipeline uses that to label range and velocity
 bins.
 
@@ -93,14 +93,14 @@ matters: from one chirp to the next, a target moving at v changes its delay by
 2vT/c, and each sample's phase moves by 2*pi*f*(that change), where f is the
 frequency *at that sample*. The range FFT averages over all samples, so the
 phase step follows the **centre** of the sampled sweep, fc + B/2. That is
-`FMCW.centre_frequency`, and radarforge uses it for velocity and angle.
+`FMCW.centre_frequency`, and radarbench uses it for velocity and angle.
 Using the start frequency instead makes every speed read too fast by
 (fc + B/2)/fc: 3.4 % for a 58-62 GHz sweep, 0.7 % for 1 GHz at 77 GHz.
 The physical antenna spacing stays fixed at the board's design frequency.
 
 ### 1.5 Which way is positive?
 
-radarforge's conventions: **velocity + = moving away (receding)**; coordinates
+radarbench's conventions: **velocity + = moving away (receding)**; coordinates
 are right-handed with **x to the right** when looking along boresight, **y
 along boresight**, **z up**; azimuth + toward +x. Many devices use other
 conventions (ROS and car datasets put x forward and y left; OmniPreSense
@@ -109,6 +109,18 @@ own convention in `meta["device_convention"]`. Where documentation does not
 prove the sign, the adapter takes **`doppler_sign=+1|-1`** (the same name
 everywhere; Studio has one control for it). Test it with a person walking away
 from the radar: the velocity must come out positive.
+
+For raw FMCW data the flip is done by storing the chirps in reverse order:
+each chirp-to-chirp phase step turns around, exactly as for a target at -v.
+The adapter must then build the waveform with **`chirps_reversed=True`**. Why:
+inside each chirp the echo's Doppler shift also moves the beat tone, so the
+range FFT reads a moving target `v·f_c/S` too far (range-Doppler coupling), and
+the pipeline subtracts that using the measured velocity. That shift and the
+chirp-to-chirp step come from the same echo phase, so they agree in the order
+the chirps were *recorded*. Reversing the rows flips only the step, so the
+pipeline has to know about the flip, or the range moves by `2·v·f_c/S` (about
+2 cm at 3 m/s for a 77 GHz, 25 MHz/µs chirp). With the flag set, a flip changes
+the velocity sign and nothing else.
 
 ### 1.6 Then: the cube becomes range-Doppler
 
@@ -120,7 +132,7 @@ receivers give angle. See `docs/theory.md`.
 
 ---
 
-## 2. How radarforge recognises a file
+## 2. How radarbench recognises a file
 
 `guess_device(path)` asks every adapter "is this yours?". File extensions are
 shared (`.bin`, `.h5`, `.npy`, `.wav` are used by many radars), so adapters
@@ -158,8 +170,8 @@ vectors in `tests/test_review.py`).
 | `infineon-bgt60` | Infineon XENSIV BGT60 frames from the Radar SDK (`.npy`/`.npz` + JSON) | raw | sim (58-62 GHz 4 GHz sweep: velocity within 0.3 %, range, angle; down-chirps) + doc | **proven** from physics (real beat signal); option kept | assumes the configured band is the one swept while sampling; BGT60TR13C receivers are not a uniform line: pass `rx_positions` before trusting angles |
 | `infineon-bgt60-fifo` | BGT60 raw FIFO dump (`uint16` or packed 12-bit) | raw | sim + doc | as above | interleave order and packing: check on a real dump |
 | `adi-phaser` | ADI CN0566 Phaser, ADI's `Range_Doppler_Plot.py` `.npy` + `_config.npy` | raw | sim (velocity within 0.3 %, range) + doc | derived from ADI's code, unproven on hardware; option | two channels are 4-element sub-arrays 6 cm apart: angle from two channels has grating lobes; IF-tone phase may jump at the 2^18-sample buffer wrap |
-| `sigmf` | any SDR radar recording in SigMF (Pluto, USRP, HackRF, GNU Radio) | raw | sim (77 GHz 4 GHz FMCW round trip) + doc | depends on your radio; `doppler_sign` and `conjugate` | timing (`pri_samples`, `pulse_offset`) must be exact to the sample; radarforge writes `core:frequency` = centre of the sampled sweep (SigMF "centre frequency"), exact `fc` inside `radarforge:waveform` |
-| `radarforge` | radarforge native `.orad.npz` | any | sim (exact round trip) | radarforge convention by construction | none known |
+| `sigmf` | any SDR radar recording in SigMF (Pluto, USRP, HackRF, GNU Radio) | raw | sim (77 GHz 4 GHz FMCW round trip) + doc | depends on your radio; `doppler_sign` and `conjugate` | timing (`pri_samples`, `pulse_offset`) must be exact to the sample; radarbench writes `core:frequency` = centre of the sampled sweep (SigMF "centre frequency"), exact `fc` inside `radarbench:waveform` |
+| `radarbench` | radarbench native `.orad.npz` | any | sim (exact round trip) | radarbench convention by construction | none known |
 | `acconeer-a121` | Acconeer A121 60 GHz pulsed coherent radar, Exploration Tool `.h5` | raw | sim + doc | phase sign undocumented, assumed; option | sweep-rate fallback when not stored |
 | `omnipresense-ops` | OmniPreSense OPS24x/OPS243 text output (log or live serial) | speed | doc | sensor prints + = approaching (inferred, not documented); converted; option | no SNR (`meta["snr_db_is"]`); magnitude only when enabled |
 | `cw-audio`, `cw-audio-speed` | CW Doppler modules (HB100 etc.) recorded as WAV, mono or I/Q stereo | raw / speed | sim | I/Q wiring not standardised; option (conjugates) | mono gives speed without sign; HB100 carrier varies per unit |
@@ -196,8 +208,8 @@ receiver, sample. The adapter answers the five questions of section 1 in code:
 # tutorial: add-your-radar
 import struct
 import numpy as np
-from radarforge import FMCW
-from radarforge.devices import Adapter, Frame, register_device
+from radarbench import FMCW
+from radarbench.devices import Adapter, Frame, register_device
 
 MAGIC, HEADER = b"MYRADAR1", struct.Struct("<4d3I")
 
@@ -228,7 +240,8 @@ class MyRadar(Adapter):
             data = np.frombuffer(fh.read(), dtype="<i2")         # 1.1 int16, little-endian
         wf = FMCW(fc=f0, bandwidth=slope * n_s / fs, chirp_duration=n_s / fs,
                   sample_rate=fs, n_samples=n_s, n_chirps=n_ch,  # 1.4 the waveform
-                  idle_time=period - n_s / fs, n_rx=n_rx)
+                  idle_time=period - n_s / fs, n_rx=n_rx,
+                  chirps_reversed=doppler_sign == -1)            # 1.5 see "Which way is positive?"
         z = data[0::2] + 1j * data[1::2]                         # 1.2 I/Q pairs
         per_frame = n_ch * n_rx * n_s
         for k in range(len(z) // per_frame):
@@ -246,8 +259,8 @@ your format, read it back, and check range **and velocity** against truth.
 
 ```python
 # tutorial: add-your-radar-test
-from radarforge import RadarPipeline, Target, simulate_frame
-from radarforge.devices import open_recording
+from radarbench import RadarPipeline, Target, simulate_frame
+from radarbench.devices import open_recording
 
 wf = FMCW(fc=24.0e9, bandwidth=250e6, chirp_duration=256e-6, sample_rate=1e6,
           n_samples=256, n_chirps=64, idle_time=44e-6, n_rx=2)

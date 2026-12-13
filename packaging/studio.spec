@@ -12,15 +12,15 @@
 # Build (from the repository root):
 #     pip install ".[studio]" pyinstaller
 #     pyinstaller packaging/studio.spec --noconfirm --clean
-# Output: dist/RadarForgeStudio/   (on macOS also dist/RadarForgeStudio.app)
+# Output: dist/RadarBenchStudio/   (on macOS also dist/RadarBenchStudio.app)
 
 import sys
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_submodules
 
-PKG = "radarforge"                     # the import name of the package being frozen
-APP_NAME = "RadarForgeStudio"       # folder / executable name (no spaces: safer in shells and zips)
+PKG = "radarbench"                     # the import name of the package being frozen
+APP_NAME = "RadarBenchStudio"       # folder / executable name (no spaces: safer in shells and zips)
 ROOT = Path(SPECPATH).resolve().parent  # noqa: F821  (SPECPATH is injected by PyInstaller)
 
 # Device adapters are imported by name at run time (importlib), which static
@@ -83,6 +83,6 @@ if sys.platform == "darwin":
     app = BUNDLE(  # noqa: F821
         coll,
         name=f"{APP_NAME}.app",
-        bundle_identifier="io.github.fahmeddd.radarforge.studio",
+        bundle_identifier="io.github.fahmeddd.radarbench.studio",
         info_plist={"NSHighResolutionCapable": True},
     )

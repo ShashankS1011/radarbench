@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from radarforge import devices
+from radarbench import devices
 
 DOC = Path(__file__).resolve().parents[1] / "docs" / "devices.md"
 

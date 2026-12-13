@@ -1,11 +1,11 @@
 """trimmed_mean_cfar.py -- a CFAR that ignores the loudest neighbours.
 
-Drop this file into your plugins folder (``~/.radarforge/plugins``) or load it
-with **Open plugin...** in RadarForge Studio, choose ``trimmed_mean`` as chain B's
+Drop this file into your plugins folder (``~/.radarbench/plugins``) or load it
+with **Open plugin...** in RadarBench Studio, choose ``trimmed_mean`` as chain B's
 CFAR, keep ``ca`` on chain A, and compare them on the ``crowded_street_77ghz``
 scenario. Batch mode does the same without a window::
 
-    radarforge-studio --batch --scenario crowded_street_77ghz \\
+    radarbench-studio --batch --scenario crowded_street_77ghz \\
         --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean
 
 The problem it solves (first principles)
@@ -71,8 +71,8 @@ from functools import lru_cache
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 
-from radarforge.cfar import CFARResult
-from radarforge.registry import register
+from radarbench.cfar import CFARResult
+from radarbench.registry import register
 
 TRIM = 0.25  # fraction of the strongest training cells to throw away (0 = plain CA-CFAR)
 N_MC = 8_000  # simulated noise rings used to calibrate alpha

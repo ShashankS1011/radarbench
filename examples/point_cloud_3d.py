@@ -7,8 +7,8 @@ radar (negative z).
 Run:  python examples/point_cloud_3d.py
 """
 
-import radarforge as orad
-from radarforge.pointcloud import PointCloud, PointCloudAccumulator
+import radarbench as orad
+from radarbench.pointcloud import PointCloud, PointCloudAccumulator
 
 lam = orad.C / 77e9
 radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
@@ -43,7 +43,7 @@ cloud.to_csv("cloud.csv")
 print("\nWrote cloud.pcd and cloud.csv")
 
 try:
-    from radarforge.plotting import plot_pointcloud
+    from radarbench.plotting import plot_pointcloud
 
     ax = plot_pointcloud(cloud, labels=labels)
     ax.figure.savefig("pointcloud.png", dpi=120)

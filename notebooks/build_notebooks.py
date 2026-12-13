@@ -45,10 +45,10 @@ import nbformat
 ROOT = Path(__file__).resolve().parents[1]
 TUTORIALS = ROOT / "docs" / "tutorials"
 OUT = ROOT / "notebooks"
-REPO = "fahmeddd/radarforge"
-SITE = "https://fahmeddd.github.io/radarforge/"
+REPO = "fahmeddd/radarbench"
+SITE = "https://fahmeddd.github.io/radarbench/"
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/docs/"
-INSTALL_SPEC = f"radarforge[plot] @ git+https://github.com/{REPO}"
+INSTALL_SPEC = f"radarbench[plot] @ git+https://github.com/{REPO}"
 
 # Either a fenced block (info string, body) or a hidden notebook-only code comment (body).
 FENCE = re.compile(r"```([^\n]*)\n(.*?)```|<!-- notebook-code\n(.*?)\n-->", re.S)
@@ -106,23 +106,23 @@ def build(md_path: Path) -> nbformat.NotebookNode:
     title, _, body = md.partition("\n")
     cells.append(nbformat.v4.new_markdown_cell(
         f"{title}\n\n"
-        f"*This notebook is generated from the RadarForge tutorial page "
+        f"*This notebook is generated from the RadarBench tutorial page "
         f"[{stem}]({SITE}tutorials/{stem}/). Same text, same code, same checks.*\n\n"
         "**How to use it.** A notebook mixes text with *cells* of Python code. Click a code cell and "
         "press **Shift + Enter** to run it; run them **in order, top to bottom**, because each cell "
-        "uses results from the ones before. The first code cell installs RadarForge (about a minute on "
+        "uses results from the ones before. The first code cell installs RadarBench (about a minute on "
         "Colab); nothing needs installing on your own computer.\n\n"
         "**How to read the results.** Every radar result is checked against the *truth* of the simulation "
         "with `assert` lines: range **and velocity** (Doppler vs truth). If a check fails, the cell stops with "
         "an `AssertionError` that says which one. Under many cells you will also see an *Expected output* "
         "box: what the tutorial page shows, for comparison. The last digit may differ between versions."))
     cells.append(nbformat.v4.new_code_cell(
-        "# Install RadarForge if it is not already available (Colab starts empty).\n"
+        "# Install RadarBench if it is not already available (Colab starts empty).\n"
         "import importlib.util, subprocess, sys\n"
         f"if importlib.util.find_spec({pkg!r}) is None:\n"
         f"    subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-q', {INSTALL_SPEC!r}])\n"
         f"import {pkg}\n"
-        f"print('RadarForge', {pkg}.__version__, 'is ready')"))
+        f"print('RadarBench', {pkg}.__version__, 'is ready')"))
 
     pos = 0
     for m in FENCE.finditer(body):

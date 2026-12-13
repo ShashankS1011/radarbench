@@ -3,16 +3,14 @@
 AERIS-10's code is not executed here. These tests re-implement, from reading its
 source, how its FPGA builds a frame (radar_scene.generate_doppler_frame and
 fpga_model.DopplerProcessor) and how usb_data_interface.v packs it, then check
-that radarforge reads it back with the right range and velocity.
+that radarbench reads it back with the right range and velocity.
 """
 
-import math
-import struct
 
 import numpy as np
 import pytest
 
-from radarforge import aeris10 as ae
+from radarbench import aeris10 as ae
 
 LAM = ae.C / ae.FC
 
@@ -64,7 +62,7 @@ def test_range_and_velocity_recovered_incl_staggered_unwrap(r, v):
     rb = round(2 * r / ae.C * ae.FS_DDC * 64 / 1024)  # this test model rounds like the cosim generator
     assert d.range == pytest.approx(ae.range_axis(centre=False)[rb] + 7.5 * 1.5, abs=0.1)
     assert d.range == pytest.approx(r, abs=ae.RANGE_BIN_M)
-    assert d.velocity == pytest.approx(-v, abs=1.0)  # radarforge sign: + = receding; Doppler vs truth
+    assert d.velocity == pytest.approx(-v, abs=1.0)  # radarbench sign: + = receding; Doppler vs truth
 
 
 def test_parser_resyncs_midframe_status_and_garbage():
@@ -79,9 +77,9 @@ def test_parser_resyncs_midframe_status_and_garbage():
     assert len(frames[0].status) == 1
 
 
-def test_radarforge_layout_and_gui_offset():
+def test_radarbench_layout_and_gui_offset():
     f = aeris_frame([(1200, 0.0)])
-    power, rax, vax = f.to_radarforge_power(0)
+    power, rax, vax = f.to_radarbench_power(0)
     assert power.shape == (16, 64) and np.all(np.diff(vax) > 0)
     k = int(np.argmax(np.abs(f.doppler[50])))
     assert k in (0, 16)  # a stationary target sits in bin 0 of a sub-frame (unshifted FFT)
@@ -135,7 +133,7 @@ def test_velocity_near_detection_limit():
 # radar wrote a file, so aeris10 claims one only if its bytes look like AERIS-10:
 # 11-byte 0xAA...0x55 packets back to back (.bin) or the GUI's dataset names (.h5).
 
-from radarforge.devices import get_device, guess_device  # noqa: E402
+from radarbench.devices import get_device, guess_device  # noqa: E402
 
 
 def _capture_bytes(n_frames=1):
@@ -207,7 +205,7 @@ def _aeris_h5(path, h5py):
 def test_sniff_h5_overlaps(tmp_path):
     h5py = pytest.importorskip("h5py")
     a = tmp_path / "session.h5"
-    f0 = _aeris_h5(a, h5py)
+    _aeris_h5(a, h5py)
     assert guess_device(a) == ["aeris10"]
     (fr,) = list(get_device("aeris10").open(a))
     assert fr.rd.shape == (16, 64) and fr.meta["frame_number"] == 0
@@ -235,7 +233,7 @@ def test_studio_auto_pick_without_asking(tmp_path):
     """Studio's device source with no device named picks aeris10 for a real capture
     and still opens the map (range-Doppler) frames."""
     pytest.importorskip("numpy")
-    from radarforge.studio import core
+    from radarbench.studio import core
 
     p = tmp_path / "capture.bin"
     p.write_bytes(_capture_bytes(2))

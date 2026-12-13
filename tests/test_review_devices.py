@@ -2,7 +2,7 @@
 
 Every test vector here is built from the *official* format documentation,
 not from the adapters' own encoders, then decoded through the public adapter
-API (``radarforge.devices.open_recording`` / ``get_device``). Each section names
+API (``radarbench.devices.open_recording`` / ``get_device``). Each section names
 the document it was built from. Sections skip while an adapter does not exist.
 """
 
@@ -19,8 +19,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import devices as D
+import radarbench as orad
+from radarbench import devices as D
 
 
 # ---------------------------------------------------------------------------
@@ -29,13 +29,13 @@ from radarforge import devices as D
 
 
 def adapter_in(module: str, kind: str | None = None, name_hint: str = ""):
-    """The registered adapter(s) defined in ``radarforge.devices.<module>`` (skip if none)."""
+    """The registered adapter(s) defined in ``radarbench.devices.<module>`` (skip if none)."""
     try:
-        importlib.import_module(f"radarforge.devices.{module}")
+        importlib.import_module(f"radarbench.devices.{module}")
     except ModuleNotFoundError:
-        pytest.skip(f"radarforge.devices.{module} not written yet")
+        pytest.skip(f"radarbench.devices.{module} not written yet")
     D.list_devices()
-    found = [a for a in D._REGISTRY.values() if type(a).__module__ == f"radarforge.devices.{module}"
+    found = [a for a in D._REGISTRY.values() if type(a).__module__ == f"radarbench.devices.{module}"
              and (kind is None or a.kind == kind) and name_hint in a.name]
     if not found:
         pytest.skip(f"no adapter registered in {module} (kind={kind}, hint={name_hint!r})")
@@ -44,11 +44,11 @@ def adapter_in(module: str, kind: str | None = None, name_hint: str = ""):
 
 def adapters_in(module: str):
     try:
-        importlib.import_module(f"radarforge.devices.{module}")
+        importlib.import_module(f"radarbench.devices.{module}")
     except ModuleNotFoundError:
         return []
     D.list_devices()
-    return [a for a in D._REGISTRY.values() if type(a).__module__ == f"radarforge.devices.{module}"]
+    return [a for a in D._REGISTRY.values() if type(a).__module__ == f"radarbench.devices.{module}"]
 
 
 def check_pipeline(wf, raw, r_true, v_true, r_tol=None, v_tol=None):
@@ -111,7 +111,7 @@ def test_contract_no_separated_references(module):
     if not adapters_in(module):
         pytest.skip(f"{module} not written yet")
     terms = _separation_terms()
-    low = open(importlib.import_module(f"radarforge.devices.{module}").__file__, encoding="utf-8").read().lower()
+    low = open(importlib.import_module(f"radarbench.devices.{module}").__file__, encoding="utf-8").read().lower()
     hits = [i for i, t in enumerate(terms) if t in low]
     assert not hits, f"{module}: contains separated term(s) at line index {hits} of the terms file"
 
@@ -120,7 +120,7 @@ def test_contract_no_separated_references(module):
 def test_open_has_doppler_sign_option(module):
     """Contract v2: adapters whose velocity sign is not provable accept doppler_sign (native exempt)."""
     if module == "native":
-        pytest.skip("own format, sign is the radarforge convention by definition")
+        pytest.skip("own format, sign is the radarbench convention by definition")
     ads = adapters_in(module)
     if not ads:
         pytest.skip(f"{module} not written yet")
@@ -134,7 +134,7 @@ def test_open_has_doppler_sign_option(module):
 
 
 def test_import_without_optional_deps():
-    """`import radarforge` and device discovery work when h5py / serial / rosbags are absent."""
+    """`import radarbench` and device discovery work when h5py / serial / rosbags are absent."""
     code = (
         "import sys\n"
         "class Block:\n"
@@ -143,7 +143,7 @@ def test_import_without_optional_deps():
         "'adi','iio','mcap','pandas','acconeer','ifxradarsdk'):\n"
         "            raise ImportError('blocked ' + name)\n"
         "sys.meta_path.insert(0, Block())\n"
-        "import radarforge, radarforge.devices as D\n"
+        "import radarbench, radarbench.devices as D\n"
         "names = [n for n, k, d in D.list_devices()]\n"
         "print('OK', len(names))\n"
     )
@@ -173,7 +173,7 @@ def _wfs():
 
 @pytest.mark.parametrize("i", range(5))
 def test_native_waveform_roundtrip_and_pipeline(tmp_path, i):
-    nat = pytest.importorskip("radarforge.devices.native")
+    nat = pytest.importorskip("radarbench.devices.native")
     wf = _wfs()[i]
     tg = [orad.Target(range=min(30.0, 0.4 * wf.max_range) if wf.measures_range else 10.0, velocity=-3.0,
                       snr_db=15)]
@@ -191,7 +191,7 @@ def test_native_waveform_roundtrip_and_pipeline(tmp_path, i):
 
 
 def test_native_points_tracks_meta_exact(tmp_path):
-    nat = pytest.importorskip("radarforge.devices.native")
+    nat = pytest.importorskip("radarbench.devices.native")
     pc = orad.PointCloud(x=np.array([1.5, -2.0]), y=np.array([10.0, 0.1]), z=np.array([0.0, 1e-300]),
                          range=np.array([10.1, 2.0]), velocity=np.array([-1.0, np.nan]),
                          azimuth_deg=np.array([8.5, -87.0]), elevation_deg=np.zeros(2),
@@ -200,7 +200,7 @@ def test_native_points_tracks_meta_exact(tmp_path):
                "cov": np.eye(3)}]
     meta = {"frame_number": 7, "device_convention": "native", "temps": np.array([40, 41], dtype=np.int16)}
     p = nat.write_recording(tmp_path / "p.orad.npz", [D.Frame(t=0.1, points=pc, tracks=tracks, meta=meta)])
-    fr = next(iter(D.open_recording(p, device="radarforge")))
+    fr = next(iter(D.open_recording(p, device="radarbench")))
     for f in orad.PointCloud.FIELDS:
         np.testing.assert_array_equal(getattr(fr.points, f), getattr(pc, f))
     assert fr.tracks[0]["x"] == 0.1 + 0.2
@@ -209,32 +209,32 @@ def test_native_points_tracks_meta_exact(tmp_path):
 
 
 def test_native_rejects_hostile_or_broken_files(tmp_path):
-    nat = pytest.importorskip("radarforge.devices.native")
+    nat = pytest.importorskip("radarbench.devices.native")
     # 1) pickled object array must never be loaded
     bad = tmp_path / "evil.orad.npz"
-    np.savez(bad, __radarforge__=np.frombuffer(b'{"format":"radarforge-recording","version":1,"waveforms":[],'
+    np.savez(bad, __radarbench__=np.frombuffer(b'{"format":"radarbench-recording","version":1,"waveforms":[],'
                                             b'"frames":[{"t":0,"raw":{"__ndarray__":"obj"}}]}', np.uint8),
              obj=np.array([object()], dtype=object))
     with pytest.raises(Exception) as ei:
-        list(D.open_recording(bad, device="radarforge"))
+        list(D.open_recording(bad, device="radarbench"))
     assert "pickle" in str(ei.value).lower() or isinstance(ei.value, ValueError)
     # 2) class name outside the allow-list must be refused
-    hdr = {"format": "radarforge-recording", "version": 1,
+    hdr = {"format": "radarbench-recording", "version": 1,
            "waveforms": [{"class": "Popen", "fields": {"args": "true"}}], "frames": []}
-    np.savez(tmp_path / "c.orad.npz", __radarforge__=np.frombuffer(json.dumps(hdr).encode(), np.uint8))
+    np.savez(tmp_path / "c.orad.npz", __radarbench__=np.frombuffer(json.dumps(hdr).encode(), np.uint8))
     with pytest.raises(ValueError):
-        list(D.open_recording(tmp_path / "c.orad.npz", device="radarforge"))
+        list(D.open_recording(tmp_path / "c.orad.npz", device="radarbench"))
     # 3) newer version: clear message
-    hdr = {"format": "radarforge-recording", "version": 99, "waveforms": [], "frames": []}
-    np.savez(tmp_path / "v.orad.npz", __radarforge__=np.frombuffer(json.dumps(hdr).encode(), np.uint8))
+    hdr = {"format": "radarbench-recording", "version": 99, "waveforms": [], "frames": []}
+    np.savez(tmp_path / "v.orad.npz", __radarbench__=np.frombuffer(json.dumps(hdr).encode(), np.uint8))
     with pytest.raises(ValueError, match="version"):
-        list(D.open_recording(tmp_path / "v.orad.npz", device="radarforge"))
+        list(D.open_recording(tmp_path / "v.orad.npz", device="radarbench"))
     # 4) truncated zip / not a zip
     good = nat.write_recording(tmp_path / "g.orad.npz", [D.Frame(t=0, raw=np.ones((1, 2, 3)))])
     data = good.read_bytes()
     (tmp_path / "t.orad.npz").write_bytes(data[: len(data) // 2])
     with pytest.raises(ValueError):
-        list(D.open_recording(tmp_path / "t.orad.npz", device="radarforge"))
+        list(D.open_recording(tmp_path / "t.orad.npz", device="radarbench"))
 
 
 # ---------------------------------------------------------------------------
@@ -394,13 +394,13 @@ def test_ros_independent_cdr_vectors(tmp_path, be):
     assert len(frames) == 3
     p = frames[0].points
     assert frames[0].t == pytest.approx(12.5)
-    # REP-103 -> radarforge: x_or = -y_ros, y_or = x_ros
+    # REP-103 -> radarbench: x_or = -y_ros, y_or = x_ros
     np.testing.assert_allclose(p.x, [-2.0, 5.0])
     np.testing.assert_allclose(p.y, [10.0, 5.0])
     np.testing.assert_allclose(p.velocity, [-1.25, 2.0])
     np.testing.assert_allclose(p.azimuth_deg, np.degrees(np.arctan2([-2.0, 5.0], [10.0, 5.0])))
     s = frames[1].points
-    assert s.azimuth_deg[0] == pytest.approx(-math.degrees(0.1), rel=1e-6)  # left -> negative radarforge azimuth
+    assert s.azimuth_deg[0] == pytest.approx(-math.degrees(0.1), rel=1e-6)  # left -> negative radarbench azimuth
     assert s.x[0] < 0 and s.z[0] < 0
     assert s.elevation_deg[0] == pytest.approx(math.degrees(-0.05), rel=1e-6)
     assert s.range[0] == pytest.approx(20.0)
@@ -428,7 +428,7 @@ def test_ros_robustness(tmp_path):
 # SigMF (sigmf.org spec v1.x): complex = I then Q; channels interleaved by sample
 # index; core:header_bytes = non-sample bytes before a capture (non-conforming);
 # datatype ABNF (r|c)(f32|f64|i32|i16|u32|u16)(_le|_be) | (r|c)(i8|u8).
-# A "foreign" recording: no radarforge: fields, waveform and timing passed as kwargs.
+# A "foreign" recording: no radarbench: fields, waveform and timing passed as kwargs.
 # ---------------------------------------------------------------------------
 
 
@@ -527,7 +527,7 @@ _NUS_PTS = [  # x(fwd) y(left) z dyn id rcs vx vy vxc vyc  qv amb xr yr inv pdh 
 
 def _check_nus(frames):
     p = frames[0].points
-    np.testing.assert_allclose(p.x, [0.0, -10.0, 5.0], atol=1e-6)  # y_left -> -x_radarforge
+    np.testing.assert_allclose(p.x, [0.0, -10.0, 5.0], atol=1e-6)  # y_left -> -x_radarbench
     np.testing.assert_allclose(p.y, [20.0, 10.0, 5.0])
     # radial = (x vx + y vy)/r in the dataset frame: -4 (approaching), 20/sqrt(200), (5*1+(-5)(-1))/sqrt(50)
     np.testing.assert_allclose(p.velocity, [-4.0, 20 / math.sqrt(200), 10 / math.sqrt(50)], rtol=1e-6)
@@ -564,7 +564,7 @@ def _lzf_literals(b: bytes) -> bytes:
 
 def test_pcd_binary_compressed_and_lzf_backref(tmp_path):
     ad = adapter_in("datasets_auto", name_hint="nuscenes")
-    mod = importlib.import_module("radarforge.devices.datasets_auto")
+    mod = importlib.import_module("radarbench.devices.datasets_auto")
     # liblzf back reference: literal "abc", then ctrl 0xE0 (len field 7), ext 0 -> 9 bytes, offset byte 2 -> 3 back
     assert mod.lzf_decompress(b"\x02abc\xe0\x00\x02", 12) == b"abcabcabcabc"
     rows = np.array([struct.unpack(_NUS_FMT, struct.pack(_NUS_FMT, *p)) for p in _NUS_PTS], dtype=object)
@@ -613,7 +613,7 @@ def test_radarscenes_h5(tmp_path):
     assert [len(f.points) for f in frames] == [2, 1, 1]
     p = frames[0].points
     order = np.argsort(p.range)
-    # azimuth +0.5 rad anticlockwise (left) -> radarforge azimuth -28.65 deg, x < 0
+    # azimuth +0.5 rad anticlockwise (left) -> radarbench azimuth -28.65 deg, x < 0
     np.testing.assert_allclose(p.azimuth_deg[order], [-math.degrees(0.5), 0.0], rtol=1e-6, atol=1e-9)
     assert p.x[order][0] == pytest.approx(-10 * math.sin(0.5), rel=1e-6)
     np.testing.assert_allclose(p.velocity[order], [-2.0, 0.5])
@@ -694,7 +694,7 @@ def test_acconeer_independent_h5_two_subsweeps(tmp_path):
 # saved np.save(f, all_data) and f[:-4]+"_config.npy" = [sample_rate, signal_freq,
 # output_freq, num_chirps, chirp_BW, ramp_time_s, frame_length_ms]. Range formula from
 # the same code: dist = (freq - signal_freq) c / (2 slope) -> beat sits ABOVE the IF tone.
-# Physics below written from scratch (not radarforge's simulator).
+# Physics below written from scratch (not radarbench's simulator).
 # ---------------------------------------------------------------------------
 
 
@@ -789,7 +789,7 @@ def test_cw_audio_float_wav(tmp_path):
 
 
 def test_ti_cfg_to_waveform_hand_numbers():
-    ti = pytest.importorskip("radarforge.devices.ti_mmwave")
+    ti = pytest.importorskip("radarbench.devices.ti_mmwave")
     c = ti.parse_cfg(TI_CFG_1TX)
     wf = c.waveform()
     # by hand from the profileCfg line: slope 20 MHz/us, 256 samples at 5 Msps, idle 7 us, ramp 60 us
@@ -826,7 +826,7 @@ def test_ti_uart_independent_stream_resync(tmp_path):
     fl = list(D.open_recording(f, device=ad.name, doppler_sign=-1))[0].points
     np.testing.assert_allclose(fl.velocity, [0.75, -1.5])
     # magic split across read chunks must still be found
-    ti = importlib.import_module("radarforge.devices.ti_mmwave")
+    ti = importlib.import_module("radarbench.devices.ti_mmwave")
     got = list(ti.iter_uart_frames(stream, chunk=7))
     assert [g.frame_number for g in got] == [100, 102]
 
@@ -840,7 +840,7 @@ def test_ti_dca1000_independent_bytes_pipeline(tmp_path, n_tx):
             "chirpCfg 0 0 0 0 0 0 0 1", "chirpCfg 0 0 0 0 0 0 0 1\nchirpCfg 1 1 0 0 0 0 0 4").replace(
             "frameCfg 0 0 64 0 100 1 0", "frameCfg 0 1 32 0 100 1 0")
     (tmp_path / "c.cfg").write_text(cfg)
-    ti = importlib.import_module("radarforge.devices.ti_mmwave")
+    ti = importlib.import_module("radarbench.devices.ti_mmwave")
     wf = ti.parse_cfg(cfg).waveform()
     r_true, v_true = 0.35 * wf.max_range, -0.3 * wf.max_velocity
     tg = [orad.Target(range=r_true, velocity=v_true, angle_deg=0.0, snr_db=20)]
@@ -857,7 +857,7 @@ def test_ti_dca1000_doppler_sign_flips_only_velocity(tmp_path):
     """Contract v2: doppler_sign multiplies velocity; range (and angle) must not move."""
     ad = adapter_in("ti_mmwave", kind="raw")
     (tmp_path / "c.cfg").write_text(TI_CFG_1TX)
-    ti = importlib.import_module("radarforge.devices.ti_mmwave")
+    ti = importlib.import_module("radarbench.devices.ti_mmwave")
     wf = ti.parse_cfg(TI_CFG_1TX).waveform()
     r_true, v_true = 0.35 * wf.max_range, -0.3 * wf.max_velocity
     cube = 100 * orad.simulate_frame(wf, [orad.Target(range=r_true, velocity=v_true, angle_deg=20, snr_db=20)],
@@ -977,7 +977,7 @@ def test_omnipresense_text_log(tmp_path):
     (tmp_path / "a.ops").write_text(log)
     frames = list(D.open_recording(tmp_path / "a.ops"))
     v = [f.detections[0].velocity for f in frames]
-    # sensor + = inbound (toward) -> radarforge negative
+    # sensor + = inbound (toward) -> radarbench negative
     assert v == pytest.approx([-1.5, 2.25, -0.58, -3.0 * 0.44704])
     assert frames[2].t == 105
     assert all(math.isnan(f.detections[0].range) for f in frames)
@@ -1102,7 +1102,7 @@ def _ti_wide_cfg(n_tx, loops):
 @pytest.mark.parametrize("n_tx,loops,az", [(1, 255, 0.0), (2, 128, 35.0), (3, 85, -42.0), (2, 128, 60.0)])
 def test_x2_ti_dca1000_wideband_velocity_and_angle(tmp_path, n_tx, loops, az):
     ad = adapter_in("ti_mmwave", kind="raw")
-    ti = importlib.import_module("radarforge.devices.ti_mmwave")
+    ti = importlib.import_module("radarbench.devices.ti_mmwave")
     rng = np.random.default_rng(4100 + n_tx)
     f0, S, adc, ramp, idle, fs, N, n_rx = 77e9, 70e12, 6e-6, 60e-6, 7e-6, 5e6, 256, 4
     Tc = idle + ramp
@@ -1188,7 +1188,7 @@ def test_x2_adi_phaser_centre_frequency(tmp_path):
 
 
 def _aeris_stream(seed=6):
-    ae = importlib.import_module("radarforge.aeris10")
+    ae = importlib.import_module("radarbench.aeris10")
     rng = np.random.default_rng(seed)
     c = lambda: rng.normal(0, 3000, (64, 32)) + 1j * rng.normal(0, 3000, (64, 32))  # noqa: E731
     return ae.build_stream(ae.Aeris10Frame(c(), c(), rng.random((64, 32)) > 0.9, 3))

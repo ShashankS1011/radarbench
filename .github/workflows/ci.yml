@@ -60,12 +60,12 @@ jobs:
   test-numba:
     name: test (ubuntu, py3.12, Numba backend)
     # Same suite, but every accelerated stage runs on the optional Numba backend
-    # (radarforge.accel), so the JIT code is checked against the same physics predictions.
+    # (radarbench.accel), so the JIT code is checked against the same physics predictions.
     # The plain `test` job above has no Numba and proves NumPy alone is enough.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      RADARFORGE_BACKEND: numba
+      RADARBENCH_BACKEND: numba
       NUMBA_CACHE_DIR: /tmp/numba-cache   # a writable place for compiled functions
     steps:
       - uses: actions/checkout@v4
@@ -110,11 +110,11 @@ jobs:
       - name: Install package with Studio extra (non-editable, like a user would)
         run: python -m pip install ".[studio]"
       - name: List scenarios and stages
-        run: radarforge-studio --list
+        run: radarbench-studio --list
       - name: Batch A/B comparison (no window)
-        run: radarforge-studio --batch --scenario traffic_cw_24ghz --frames 2 --b cfar=os
+        run: radarbench-studio --batch --scenario traffic_cw_24ghz --frames 2 --b cfar=os
       - name: Render the window offscreen and save a screenshot
-        run: radarforge-studio --screenshot studio-${{ runner.os }}.png --scenario traffic_cw_24ghz --frames 2
+        run: radarbench-studio --screenshot studio-${{ runner.os }}.png --scenario traffic_cw_24ghz --frames 2
       - name: Check the screenshot exists and is not empty
         shell: python
         run: |
@@ -150,17 +150,17 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider tests/test_notebooks.py
 
   lint:
-    name: lint (ruff, non-blocking)
+    name: lint (ruff)
     runs-on: ubuntu-latest
-    # Non-blocking for now: findings are shown, but never fail the build.
-    # Remove `continue-on-error` once the existing findings are cleaned up.
-    continue-on-error: true
+    # Blocking: the code is clean under the rules in pyproject.toml ([tool.ruff.lint]).
+    # ruff is pinned to one minor series because new releases add rules to the selected
+    # families; bump the pin deliberately and fix (or ignore) what the new version finds.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install "ruff>=0.6"
+      - run: python -m pip install "ruff>=0.16,<0.17"
       - name: ruff check
         run: ruff check --output-format=github .
 
@@ -196,4 +196,4 @@ jobs:
         run: |
           python -m venv /tmp/wheeltest
           /tmp/wheeltest/bin/pip install dist/*.whl
-          cd /tmp && /tmp/wheeltest/bin/python -c "import radarforge, sys; print(radarforge.__version__); sys.exit(0 if radarforge.__version__ else 1)"
+          cd /tmp && /tmp/wheeltest/bin/python -c "import radarbench, sys; print(radarbench.__version__); sys.exit(0 if radarbench.__version__ else 1)"

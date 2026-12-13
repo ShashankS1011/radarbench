@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import ambiguity as amb
-from radarforge import angle, calibration, coffeecan as cc, sar
-from radarforge.processing import get_window, mti_filter, mti_response_db
+import radarbench as orad
+from radarbench import ambiguity as amb
+from radarbench import angle, calibration, coffeecan as cc, sar
+from radarbench.processing import get_window, mti_filter, mti_response_db
 
 
 def fmcw77(n_rx=8, n_chirps=64):
@@ -178,7 +178,7 @@ def test_dca1000_live_capture_with_packet_loss():
     import threading
     import time
 
-    from radarforge import datasets, live
+    from radarbench import datasets, live
 
     ns, nc, nrx, ntx = 64, 16, 4, 2
     fb = ns * nc * nrx * ntx * 2
@@ -202,7 +202,7 @@ def test_dca1000_live_capture_with_packet_loss():
 
 
 def test_dca1000_packet_and_command_format():
-    from radarforge import live
+    from radarbench import live
 
     seq, off, payload = live.parse_packet(live.make_packet(7, 123456789, b"\x01\x00\xff\xff"))
     assert (seq, off) == (7, 123456789) and np.frombuffer(payload, "<i2").tolist() == [1, -1]

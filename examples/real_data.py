@@ -10,9 +10,10 @@ Run:  python examples/real_data.py path/to/recording.bin
 
 import sys
 
-import radarforge as orad
-from radarforge.datasets import FeatureSet, features_from_recording, read_raw_cube, read_ti_dca1000
-from radarforge.pointcloud import PointCloud
+import radarbench as orad
+# FeatureSet, features_from_recording and read_ti_dca1000 are used in the commented-out alternatives below
+from radarbench.datasets import FeatureSet, features_from_recording, read_raw_cube, read_ti_dca1000  # noqa: F401
+from radarbench.pointcloud import PointCloud
 
 # ---- 1. describe YOUR radar (these numbers are placeholders) ---------------
 # Example: a TI-style 77 GHz evaluation board, 1 TX x 4 RX.

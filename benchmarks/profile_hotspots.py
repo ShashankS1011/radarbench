@@ -25,13 +25,13 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import radarforge as orad  # noqa: E402
-from radarforge import accel  # noqa: E402
+import radarbench as orad  # noqa: E402
+from radarbench import accel  # noqa: E402
 
 
 def workloads():
-    from radarforge.bench import SCENARIOS
-    from radarforge.pipeline import RadarPipeline
+    from radarbench.bench import SCENARIOS
+    from radarbench.pipeline import RadarPipeline
 
     w = {}
     for scene in ("street_77ghz", "crowded_street_77ghz"):
@@ -51,7 +51,7 @@ def workloads():
     pm = RadarPipeline(sc.waveform, orad.PipelineSettings(angle_method="music"))
     pm.process(frames[0])
     w["pipeline crowded music angle"] = lambda: [pm.process(x) for x in frames]
-    from radarforge.angle import cfg_steering, covariance, music_spectrum
+    from radarbench.angle import cfg_steering, covariance, music_spectrum
 
     wf = SCENARIOS["mimo_77ghz"].waveform
     snaps = rng.standard_normal((9, wf.positions.shape[0])) + 1j * rng.standard_normal((9, wf.positions.shape[0]))
@@ -59,7 +59,7 @@ def workloads():
     w["MUSIC 200 scans x 1201 angles"] = lambda: [music_spectrum(covariance(snaps), cfg_steering(wf, grid), 1)
                                                   for _ in range(200)]
 
-    from radarforge.detection import Detection
+    from radarbench.detection import Detection
 
     def track():
         tk = orad.Tracker()
@@ -74,8 +74,8 @@ def workloads():
     x = rng.standard_normal(400_000) + 1j * rng.standard_normal(400_000)
     w["spectrogram 400k samples"] = lambda: orad.spectrogram(x, 50e-6, 3.9e-3)
 
-    from radarforge.sar import Track, backproject, simulate_sar
-    from radarforge.waveforms import FMCW
+    from radarbench.sar import Track, backproject, simulate_sar
+    from radarbench.waveforms import FMCW
 
     swf = FMCW(fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6, n_samples=400,
                n_chirps=1)

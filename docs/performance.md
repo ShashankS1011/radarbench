@@ -1,4 +1,4 @@
-# Performance: making RadarForge faster without changing a single result
+# Performance: making RadarBench faster without changing a single result
 
 This page explains where the library spends its time, what was done to make it
 faster, and **why** each speed-up works, starting from how a computer actually runs
@@ -9,20 +9,20 @@ bit for bit, and SAR images agree to within 10⁻⁹ of the peak.
 ## TL;DR
 
 ```python
-import radarforge as orad
+import radarbench as orad
 orad.accel.set_backend("numba")   # or "numpy" (default), "cupy", "auto"
 orad.accel.backend_info()         # what was asked for, what runs, and why
 ```
 
-or set `RADARFORGE_BACKEND=numba` in your environment. Install the optional
-compiler with `pip install "radarforge[fast]"` (that installs Numba). If the backend
+or set `RADARBENCH_BACKEND=numba` in your environment. Install the optional
+compiler with `pip install "radarbench[fast]"` (that installs Numba). If the backend
 you ask for is not installed, the library quietly uses NumPy: speed depends on the
 backend, results never do.
 
 | backend | needs | good for |
 |---|---|---|
 | `numpy` (default) | nothing extra | always works; the reference answer |
-| `numba` | `pip install "radarforge[fast]"` | OS-CFAR, SAR backprojection on the CPU, all cores |
+| `numba` | `pip install "radarbench[fast]"` | OS-CFAR, SAR backprojection on the CPU, all cores |
 | `cupy` | an NVIDIA GPU and `pip install cupy-cuda12x` (match your CUDA) | big SAR images / many CFAR maps |
 | `auto` | — | picks cupy, then numba, then numpy |
 
@@ -146,7 +146,7 @@ sin/cos: about 10⁻¹⁶ of the image peak.
 
 ### 6. CuPy (GPU), behind the same interface
 
-`radarforge/accel/_cupy.py` mirrors the NumPy reference line by line with CuPy
+`radarbench/accel/_cupy.py` mirrors the NumPy reference line by line with CuPy
 arrays (`xp.partition`, `xp.sort`, the backprojection chunk loop), copying the
 result back to the host. It cannot be timed on the CI machines (no GPU), so the
 tests run it on a NumPy stand-in to check the logic. Expect a gain only for large
@@ -184,11 +184,11 @@ code on a NumPy stand-in):
   detection's range, **Doppler velocity** and angle is identical, and so are the
   range and velocity errors against truth.
 * The blocked incomplete-gamma series is bit-identical to the unblocked one.
-* SAR: the NumPy backend reproduces `radarforge.sar.backproject` exactly, every
+* SAR: the NumPy backend reproduces `radarbench.sar.backproject` exactly, every
   backend agrees within 10⁻⁹ of the peak, the point target focuses at its true
   position, and samples outside the range profile contribute nothing.
 
-The whole suite also runs with `RADARFORGE_BACKEND=numba` (a CI job does this).
+The whole suite also runs with `RADARBENCH_BACKEND=numba` (a CI job does this).
 
 ## Using the backends well
 

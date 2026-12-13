@@ -1,7 +1,7 @@
-"""my_first_plugin.py -- the smallest possible RadarForge Studio plugin.
+"""my_first_plugin.py -- the smallest possible RadarBench Studio plugin.
 
-Copy this file into your plugins folder (``~/.radarforge/plugins`` -- on Windows
-that is ``C:\\Users\\<you>\\.radarforge\\plugins``), press **Reload** in radarforge
+Copy this file into your plugins folder (``~/.radarbench/plugins`` -- on Windows
+that is ``C:\\Users\\<you>\\.radarbench\\plugins``), press **Reload** in radarbench
 Studio, and "fixed_threshold" appears in the CFAR dropdown of chain A and B.
 
 What a CFAR stage does (first principles)
@@ -24,17 +24,17 @@ The plugin contract
 -------------------
 * Decorate a function with ``@register(kind, name, description=...)``.
 * A ``cfar`` stage receives ``power`` -- a NumPy array shaped
-  ``(n_doppler, n_range)`` -- and ``ctx``, a :class:`~radarforge.registry.StageContext`
+  ``(n_doppler, n_range)`` -- and ``ctx``, a :class:`~radarbench.registry.StageContext`
   with useful extras (``ctx.settings.pfa``, ``ctx.velocity_axis``, ...).
 * Return either a boolean mask (same shape, True = detection) or a
-  :class:`~radarforge.cfar.CFARResult` (mask + threshold + noise), which lets the
+  :class:`~radarbench.cfar.CFARResult` (mask + threshold + noise), which lets the
   Studio draw your threshold in the "CFAR cut" view.
 """
 
 import numpy as np
 
-from radarforge.cfar import CFARResult
-from radarforge.registry import register
+from radarbench.cfar import CFARResult
+from radarbench.registry import register
 
 
 @register("cfar", "fixed_threshold", replace=True,

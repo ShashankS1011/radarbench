@@ -1,6 +1,6 @@
 # Tutorial 6: the MIT coffee-can radar
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/06_coffee_can.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/06_coffee_can.ipynb)
 
 **What you will learn:** how a radar you can build on a table works; how to
 read its sound-card recordings; and how to run its three modes — Doppler
@@ -33,8 +33,8 @@ scripts for its ISM-band setting.)
 
 ```python
 import numpy as np
-import radarforge as orad
-from radarforge import coffeecan as cc, sar
+import radarbench as orad
+from radarbench import coffeecan as cc, sar
 
 radar = cc.coffee_can_fmcw()      # 2.402-2.495 GHz sweep (measure your own unit's!)
 print(radar.summary())
@@ -61,7 +61,7 @@ The beat frequency is `f_b = 2SR/c` with slope `S = 93 MHz / 20 ms`, so a
 target at 100 m beats at about 3.1 kHz — well inside audio. The 15 kHz
 filter caps the range at roughly 480 m. Range resolution `c/2B` is 1.6 m.
 
-We do not have a coffee can here, so RadarForge **synthesises** WAV files in
+We do not have a coffee can here, so RadarBench **synthesises** WAV files in
 exactly the radar's format, then reads them back with the same functions you
 would use on a real recording.
 
@@ -141,7 +141,7 @@ ambiguous. Range rate has no such limit.
 
 <!-- notebook-code
 # Picture it: range against time. The walker is the rising line; the wall at 60 m is gone.
-from radarforge.plotting import plot_rti
+from radarbench.plotting import plot_rti
 import matplotlib.pyplot as plt
 ax = plot_rti(t_r[1:], ranges, rti, max_range=100)
 ax.plot(walker.range + walker.velocity * t_r[1:], t_r[1:], "w:", label="truth")
@@ -216,7 +216,7 @@ target at (  5.5, 40.0) m -> image peak at (  5.5, 40.0) m
 
 <!-- notebook-code
 # Picture it: the SAR image, true positions circled
-from radarforge.plotting import plot_sar
+from radarbench.plotting import plot_sar
 import matplotlib.pyplot as plt
 ax = plot_sar(image, x_grid, y_grid)
 ax.plot([s[0] for s in scene], [s[1] for s in scene], "ro", mfc="none", ms=14, label="truth")
@@ -244,7 +244,7 @@ analyser, or place a reflector at a taped-out distance and adjust until the
 range reads correctly ([how to measure your own unit](../coffeecan.md#3-how-to-measure-your-own-unit)).
 The [coffee-can guide](../coffeecan.md) covers recording, all three modes on
 real data, accuracy tables and MIT's own example recordings. The same
-recordings open in RadarForge Studio (device `coffeecan-ranging` or
+recordings open in RadarBench Studio (device `coffeecan-ranging` or
 `coffeecan-doppler`; see [Studio](../studio.md)).
 
 ## What you did

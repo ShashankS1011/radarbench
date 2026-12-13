@@ -5,9 +5,9 @@ import math
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import budget, cfar
-from radarforge.processing import clutter_notch_bins, doppler_process, get_window, remove_static_clutter
+import radarbench as orad
+from radarbench import budget, cfar
+from radarbench.processing import clutter_notch_bins, doppler_process, get_window, remove_static_clutter
 
 LAM = orad.C / 77e9
 
@@ -102,7 +102,7 @@ def test_processing_gain_matches_theory(name):
     w1 = orad.FMCW(**{**wf.__dict__, "n_rx": 1}) if name == "fmcw" else orad.Pulsed(**{**wf.__dict__, "n_rx": 1})
     sig = orad.simulate_frame(w1, [orad.Target(0.41 * w1.max_range, 0.0, snr_db=-20)], noise=False)
     noise = orad.simulate_frame(w1, [], rng=3)
-    from radarforge.processing import noncoherent_power, range_doppler
+    from radarbench.processing import noncoherent_power, range_doppler
 
     ps = np.max(noncoherent_power(range_doppler(sig, w1, "default", static_clutter_removal=False)))
     pn = np.mean(noncoherent_power(range_doppler(noise, w1, "default", static_clutter_removal=False))[:, 60:])
@@ -149,7 +149,7 @@ def test_elevation_with_rectangular_array():
 
 
 def test_pointcloud_clustering_and_export(tmp_path):
-    from radarforge.pointcloud import PointCloud, dbscan
+    from radarbench.pointcloud import PointCloud, dbscan
 
     rng = np.random.default_rng(0)
     a = rng.normal([0, 100, 0, 5], 0.5, size=(20, 4))
@@ -167,7 +167,7 @@ def test_pointcloud_clustering_and_export(tmp_path):
     pc.to_csv(tmp_path / "c.csv")
     text = (tmp_path / "c.pcd").read_text()
     assert "POINTS 45" in text and text.count("\n") == 45 + 11
-    from radarforge.datasets import read_pointcloud_csv
+    from radarbench.datasets import read_pointcloud_csv
 
     back = read_pointcloud_csv(tmp_path / "c.csv")
     assert np.allclose(back.x, pc.x, atol=1e-4) and np.allclose(back.velocity, pc.velocity, atol=1e-4)
@@ -178,7 +178,7 @@ def test_pointcloud_clustering_and_export(tmp_path):
 
 def test_rotor_micro_doppler_reaches_blade_tip_speed():
     """Blade-tip speed 2*pi*f*L and blade-flash cadence n_blades * f, at 24 GHz."""
-    from radarforge import microdoppler as md
+    from radarbench import microdoppler as md
 
     wf = orad.CWDoppler(fc=24e9, sample_rate=40e3, n_samples=4096)  # +/-125 m/s unambiguous
     drone = md.drone_from_preset("DJI Phantom 4", body_velocity=3.0)
@@ -194,14 +194,14 @@ def test_rotor_micro_doppler_reaches_blade_tip_speed():
 
 
 def test_pennycuick_wingbeat():
-    from radarforge.microdoppler import bird_from_mass
+    from radarbench.microdoppler import bird_from_mass
 
     _, _, f = bird_from_mass(0.35)  # pigeon-sized
     assert 4.0 < f < 7.0
 
 
 def test_classifier_separates_classes():
-    from radarforge import microdoppler as md
+    from radarbench import microdoppler as md
 
     wf = orad.CWDoppler(fc=24e9, sample_rate=40e3, n_samples=4096)
     X, y, names = md.make_dataset(wf, 40, 0.6, window_len=512, hop=64, rng=1)
@@ -211,8 +211,8 @@ def test_classifier_separates_classes():
 
 
 def test_feature_set_round_trip(tmp_path):
-    from radarforge.datasets import FeatureSet
-    from radarforge.microdoppler import FEATURE_NAMES
+    from radarbench.datasets import FeatureSet
+    from radarbench.microdoppler import FEATURE_NAMES
 
     fs = FeatureSet()
     fs.add(np.arange(len(FEATURE_NAMES), dtype=float), "drone", "rec1.bin t=12s")
@@ -225,7 +225,7 @@ def test_feature_set_round_trip(tmp_path):
 # ---- real-data readers -------------------------------------------------------
 
 def test_dca1000_round_trip(tmp_path):
-    from radarforge.datasets import read_ti_dca1000, write_ti_dca1000
+    from radarbench.datasets import read_ti_dca1000, write_ti_dca1000
 
     rng = np.random.default_rng(5)
     frames = [np.round(rng.normal(0, 500, (8, 16, 64)) + 1j * rng.normal(0, 500, (8, 16, 64)))
@@ -236,7 +236,7 @@ def test_dca1000_round_trip(tmp_path):
 
 
 def test_read_raw_cube_layouts(tmp_path):
-    from radarforge.datasets import read_raw_cube
+    from radarbench.datasets import read_raw_cube
 
     cube = (np.arange(4 * 8 * 16) + 1j).reshape(4, 8, 16).astype(np.complex64)  # (rx, pulse, fast)
     np.transpose(cube, (1, 0, 2)).tofile(tmp_path / "a.bin")  # stored pulse, rx, fast

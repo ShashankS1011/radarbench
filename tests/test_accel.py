@@ -1,4 +1,4 @@
-"""radarforge.accel: every backend must give the NumPy reference's answer.
+"""radarbench.accel: every backend must give the NumPy reference's answer.
 
 What is checked, and why it is the right check:
 * OS-CFAR's noise estimate is a *selection* (the k-th smallest training cell), so
@@ -12,7 +12,7 @@ What is checked, and why it is the right check:
   errors against truth must not change by a single bit.
 * SAR backprojection sums sines and cosines in a different order on each backend,
   so it must agree to 1e-9 of the image peak, and the NumPy path must reproduce
-  ``radarforge.sar.backproject`` exactly; the point target must focus where it is.
+  ``radarbench.sar.backproject`` exactly; the point target must focus where it is.
 * CuPy cannot run here (no GPU), so its code runs on a NumPy-backed stand-in.
 """
 
@@ -25,9 +25,9 @@ import numpy as np
 import pytest
 from numpy.lib.stride_tricks import sliding_window_view
 
-import radarforge as orad
-from radarforge import accel, cfar
-from radarforge.accel import _cupy
+import radarbench as orad
+from radarbench import accel, cfar
+from radarbench.accel import _cupy
 
 HAVE_NUMBA = "numba" in accel.available_backends()
 
@@ -57,7 +57,7 @@ def backend(request):
 
 
 # ---------------------------------------------------------------------------------
-# reference implementations: the code as it was before radarforge.accel existed
+# reference implementations: the code as it was before radarbench.accel existed
 # ---------------------------------------------------------------------------------
 
 
@@ -142,11 +142,11 @@ def test_auto_picks_the_fastest_available(monkeypatch):
 
 
 def test_environment_variable_selects_backend(monkeypatch):
-    monkeypatch.setenv("RADARFORGE_BACKEND", "numba")
+    monkeypatch.setenv("RADARBENCH_BACKEND", "numba")
     with accel.use_backend(None) as active:
         assert active == ("numba" if HAVE_NUMBA else "numpy")
-    monkeypatch.delenv("RADARFORGE_BACKEND")
-    monkeypatch.setenv("RADARFORGE_BACKEND", "numpy")
+    monkeypatch.delenv("RADARBENCH_BACKEND")
+    monkeypatch.setenv("RADARBENCH_BACKEND", "numpy")
     with accel.use_backend(None) as active:
         assert active == "numpy"
 
@@ -280,7 +280,7 @@ def test_box_sum_and_integer_check_unchanged():
 
 
 def test_gamma_median_cache_is_the_median():
-    from radarforge.pipeline import _gamma_median
+    from radarbench.pipeline import _gamma_median
 
     for k in (1, 4, 8):
         m = _gamma_median(k)
@@ -296,7 +296,7 @@ def test_gamma_median_cache_is_the_median():
 @pytest.mark.parametrize("scene", ["street_77ghz", "crowded_street_77ghz"])
 @pytest.mark.parametrize("method", ["ca", "os"])
 def test_street_scenes_identical_on_every_backend(scene, method, fake_cupy):
-    from radarforge.bench import SCENARIOS, run_chain, tolerances
+    from radarbench.bench import SCENARIOS, run_chain, tolerances
 
     runs = {}
     for b in backends():
@@ -323,9 +323,9 @@ def test_street_scenes_identical_on_every_backend(scene, method, fake_cupy):
 
 
 def _sar_case(kind):
-    from radarforge.sar import Track, simulate_sar
-    from radarforge.sar.compress import range_profiles
-    from radarforge.waveforms import FMCW, LFMPulse, Pulsed
+    from radarbench.sar import Track, simulate_sar
+    from radarbench.sar.compress import range_profiles
+    from radarbench.waveforms import FMCW, LFMPulse, Pulsed
 
     if kind == "fmcw":
         wf = FMCW(fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
@@ -347,8 +347,8 @@ def _sar_case(kind):
 
 @pytest.mark.parametrize("kind", ["fmcw", "pulsed"])
 def test_backproject_sum_matches_reference_and_focuses(backend, kind):
-    from radarforge.sar import backproject
-    from radarforge.sar.compress import is_fmcw
+    from radarbench.sar import backproject
+    from radarbench.sar.compress import is_fmcw
 
     wf, tr, raw, truth, xg, yg, range_profiles = _sar_case(kind)
     with accel.use_backend("numpy"):

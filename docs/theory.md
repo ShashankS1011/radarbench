@@ -1,4 +1,4 @@
-# RadarForge theory notes
+# RadarBench theory notes
 
 Each section derives what a module does, starting from what the radar
 physically does. Module names are in brackets. New to radar? Start with the
@@ -339,7 +339,7 @@ Tutorial 1 (section 6) measures it on a simulated 60 GHz radar.
 **Angle** uses the same centre wavelength, for the same reason: the phase
 difference between antennas, `2π d sin θ · f / c`, is also averaged over the
 sweep by the range FFT. The **physical** antenna spacing `d` is fixed when the
-board is made, usually λ/2 at a design frequency; RadarForge keeps the spacing
+board is made, usually λ/2 at a design frequency; RadarBench keeps the spacing
 you give it and only changes the wavelength used to interpret phases.
 
 **What stays at `fc`:** the waveform's `fc` parameter is still the frequency at

@@ -8,17 +8,16 @@ from __future__ import annotations
 import dataclasses
 import math
 import time
-import warnings
 
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import cfar, sar
-from radarforge.bench import SCENARIOS
-from radarforge.coffeecan import coffee_can_doppler
-from radarforge.simulate import simulate_frame
-from radarforge.waveforms.base import C
+import radarbench as orad
+from radarbench import cfar, sar
+from radarbench.bench import SCENARIOS
+from radarbench.coffeecan import coffee_can_doppler
+from radarbench.simulate import simulate_frame
+from radarbench.waveforms.base import C
 
 
 def _within_3_sigma(hits: int, cells: int, pfa: float, slack: float = 1.0) -> bool:
@@ -68,7 +67,7 @@ def test_non_integer_os_cells_use_the_gamma_function_form():
 def test_measured_noise_correlation_matches_hann_theory():
     """Hann^2 = 3/8 - cos/2 + cos(2x)/8, so neighbouring-bin amplitude correlation is
     (1/4)/(3/8) = 2/3 and two bins apart (1/16)/(3/8) = 1/6; power correlation is |r|^2."""
-    from radarforge.pipeline import noise_correlation
+    from radarbench.pipeline import noise_correlation
     wf = SCENARIOS["traffic_cw_24ghz"].waveform
     rho_d, _ = noise_correlation(wf, orad.PipelineSettings(), None, 4)
     assert rho_d[1] == pytest.approx(4 / 9, abs=0.02)
@@ -327,7 +326,7 @@ def test_sidelobe_filter_removes_a_strong_targets_sidelobes(name, target):
 
 
 def test_sidelobe_filter_keeps_real_targets_in_a_crowded_scene():
-    from radarforge.bench import run_chain
+    from radarbench.bench import run_chain
     base = run_chain(SCENARIOS["crowded_street_77ghz"], orad.PipelineSettings()).summary
     side = run_chain(SCENARIOS["crowded_street_77ghz"], orad.PipelineSettings(detection_filter="sidelobes")).summary
     assert side["pd"] >= base["pd"] - 1e-9 and side["velocity_rmse"] <= base["velocity_rmse"] + 1e-6
@@ -336,7 +335,11 @@ def test_sidelobe_filter_keeps_real_targets_in_a_crowded_scene():
 def test_velocity_inside_the_notch_is_unbiased_and_its_uncertainty_is_honest():
     """No floor near zero (an earlier version snapped |v| < 0.27 resolution to +-1.02 m/s).
     Inside the notch most of the target is removed, so the velocity is noisy; the reported
-    velocity_std (Cramer-Rao bound) must match the actual scatter over many noise draws."""
+    velocity_std (variance of the fit for the window- and notch-correlated noise) must match the
+    actual scatter over many noise draws. Before that correlation was modelled the bins were treated
+    as independent and velocity_std came out 15-20 % too large (rms / std = 0.83-0.88 over 120 draws).
+    Far from the notch the last check used to expect velocity_std=None; every detection now carries
+    the ordinary interpolation uncertainty, so the check is that it is NOT re-fitted."""
     wf = SCENARIOS["marine_3ghz"].waveform
     p = orad.RadarPipeline(wf)
     for v in (-0.6, 0.4, 1.2):
@@ -349,10 +352,14 @@ def test_velocity_inside_the_notch_is_unbiased_and_its_uncertainty_is_honest():
             std.append(d[0].velocity_std)
         err, rms, s = np.array(err), float(np.sqrt(np.mean(np.square(err)))), float(np.mean(std))
         assert abs(err.mean()) < 3 * rms / 5 + 0.02, (v, err.mean())  # no systematic snap
-        assert 0.5 * s < rms < 1.4 * s, (v, rms, s)  # uncertainty is honest
-    # far from the notch nothing is re-fitted and no uncertainty is claimed
+        assert 0.7 * s < rms < 1.35 * s, (v, rms, s)  # uncertainty is honest (25 draws: rms +-15 %)
+    # Far from the notch nothing is re-fitted: the detection keeps the ordinary peak-interpolation
+    # uncertainty every detection carries (checked against scatter in test_detection_std_matches_scatter),
+    # smaller than even the best case inside the notch (s, at 1.2 m/s), where part of the target was removed.
     fr = p.process(simulate_frame(wf, [orad.Target(5000, -20, snr_db=0)], rng=1))
-    assert all(x.velocity_std is None for x in fr.detections)
+    (d,) = [x for x in fr.detections if abs(x.range - 5000) < 100]
+    assert fr.extras["notch_refined"] == [] and abs(d.velocity + 20) < 0.3
+    assert d.velocity_std is not None and d.velocity_std < s
 
 
 # ------------------------------------------------------------------ per-detection uncertainty, range-Doppler coupling (T3)
@@ -397,3 +404,26 @@ def test_fmcw_range_doppler_coupling_is_removed():
         errs.append(d.range - r)
         assert abs(d.velocity - v) < 0.01  # velocity vs truth
     assert abs(np.mean(errs)) < 0.003, np.mean(errs)
+
+
+def test_reversed_chirps_keep_range_doppler_coupling_of_the_recorded_velocity():
+    """Storing the chirps backwards (an adapter's doppler_sign=-1) negates the slow-time phase step
+    but not the beat-tone shift f_D = 2 v / lambda that the range FFT sees. Prediction: with
+    FMCW.chirps_reversed the pipeline reports velocity -v and range R (coupling removed with the
+    recorded v); ignoring the flag would put the range off by 2 v f_c / S (about 3 range bins x 0.1)."""
+    wf = orad.FMCW(fc=77e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
+                   n_samples=128, n_chirps=32)
+    rev = dataclasses.replace(wf, chirps_reversed=True)
+    tgt = [orad.Target(range=6.0, velocity=3.0, snr_db=25)]
+    # simulate_frame honours the flag: it is the recording with its chirps stored backwards
+    assert np.allclose(simulate_frame(rev, tgt, noise=False), simulate_frame(wf, tgt, noise=False)[:, ::-1, :])
+    shift = 2 * 3.0 * wf.centre_frequency / wf.slope  # what ignoring the flag would cost
+    assert shift > 0.015
+    for seed in range(5):
+        d0 = max(orad.RadarPipeline(wf).process(simulate_frame(wf, tgt, rng=seed)).detections, key=lambda x: x.snr_db)
+        d1 = max(orad.RadarPipeline(rev).process(simulate_frame(rev, tgt, rng=seed)).detections,
+                 key=lambda x: x.snr_db)
+        assert abs(d0.velocity - 3.0) < 0.05 and abs(d1.velocity + 3.0) < 0.05  # Doppler vs truth, sign included
+        # same range as the unflipped recording; vs truth, both share the few-mm bias of parabolic
+        # peak interpolation on a Hann window (independent of the flip), well under the 18.5 mm shift
+        assert abs(d1.range - d0.range) < 0.1 * shift and abs(d1.range - 6.0) < 0.35 * shift

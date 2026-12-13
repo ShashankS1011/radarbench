@@ -1,6 +1,6 @@
-# RadarForge Studio — user guide
+# RadarBench Studio — user guide
 
-RadarForge Studio is a desktop app for one job: **finding out whether a change to
+RadarBench Studio is a desktop app for one job: **finding out whether a change to
 the radar signal-processing chain is actually an improvement.** You write a new
 version of one processing stage (say, a new CFAR detector) as a small Python
 file, run it next to the stock chain on exactly the same data, and read off the
@@ -10,7 +10,7 @@ how long each takes.
 
 To see it without clicking anything, this command runs a comparison in an
 invisible window and saves a picture of it:
-`radarforge-studio --screenshot studio.png --scenario crowded_street_77ghz --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean`
+`radarbench-studio --screenshot studio.png --scenario crowded_street_77ghz --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean`
 
 ---
 
@@ -82,28 +82,28 @@ car, a lamp post: grey crosses) count neither as hits nor as false alarms.
 Studio needs two extra packages: PySide6 (the Qt window toolkit) and pyqtgraph
 (fast plots). The processing itself stays pure NumPy.
 
-**Windows** (Command Prompt or PowerShell, in the folder where you unpacked radarforge):
+**Windows** (Command Prompt or PowerShell, in the folder where you unpacked radarbench):
 
 ```bat
 py -m pip install -e ".[studio]"
-radarforge-studio
+radarbench-studio
 ```
 
-If `radarforge-studio` is "not recognized", Python's Scripts folder is not on your
-PATH; use `py -m radarforge.studio` instead (it is the same program).
+If `radarbench-studio` is "not recognized", Python's Scripts folder is not on your
+PATH; use `py -m radarbench.studio` instead (it is the same program).
 
 **macOS / Linux:**
 
 ```bash
 pip install -e ".[studio]"
-radarforge-studio            # or: python -m radarforge.studio
+radarbench-studio            # or: python -m radarbench.studio
 ```
 
 Useful start options (all optional):
 
 ```bash
-radarforge-studio --scenario crowded_street_77ghz --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean
-radarforge-studio --list     # scenarios and every registered stage, then exit
+radarbench-studio --scenario crowded_street_77ghz --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean
+radarbench-studio --list     # scenarios and every registered stage, then exit
 ```
 
 ---
@@ -149,7 +149,7 @@ explanation. **Help → How A/B testing works** repeats the essentials.
 ## 4. Writing your own stage (a plugin)
 
 A plugin is an ordinary Python file. Put it in your **plugins folder** —
-`~/.radarforge/plugins`, which on Windows is `C:\Users\<you>\.radarforge\plugins`
+`~/.radarbench/plugins`, which on Windows is `C:\Users\<you>\.radarbench\plugins`
 (create it if it does not exist) — or load it from anywhere with
 **Open plugin...**. **Folder...** changes which folder is scanned.
 
@@ -157,8 +157,8 @@ The smallest possible plugin (`examples/plugins/my_first_plugin.py`):
 
 ```python
 import numpy as np
-from radarforge.cfar import CFARResult
-from radarforge.registry import register
+from radarbench.cfar import CFARResult
+from radarbench.registry import register
 
 @register("cfar", "fixed_threshold", description="one global threshold")
 def fixed_threshold(power, ctx):
@@ -175,7 +175,7 @@ Rules:
   `angle` or `detections`; `name` is what appears in the dropdown; the
   description is its tooltip.
 * The function gets the stage's input and `ctx` (a
-  `radarforge.registry.StageContext`): `ctx.settings` (all knobs: `pfa`,
+  `radarbench.registry.StageContext`): `ctx.settings` (all knobs: `pfa`,
   `cfar_guard`, ...), `ctx.guard` / `ctx.train` (the cells actually to use),
   `ctx.exclude` (cells a CFAR should not train on), `ctx.n_integrated`,
   `ctx.range_axis`, `ctx.velocity_axis`, `ctx.rd_cube`, `ctx.frame_index`
@@ -233,7 +233,7 @@ second or two longer while it calibrates.
 ## 5. Batch mode (no window, e.g. CI)
 
 ```bash
-radarforge-studio --batch --scenario crowded_street_77ghz \
+radarbench-studio --batch --scenario crowded_street_77ghz \
     --plugin examples/plugins/trimmed_mean_cfar.py --b cfar=trimmed_mean
 ```
 
@@ -257,8 +257,8 @@ Other options: `--frames N`, `--plugin-dir DIR`, `--list`.
 Recordings work in batch mode too, through the device adapters (see section 6):
 
 ```bash
-radarforge-studio --batch --file capture.bin --device aeris10 --b cfar=os
-radarforge-studio --batch --file adc_data.bin --device ti-dca1000 --device-params cfg=profile.cfg --b cfar=os
+radarbench-studio --batch --file capture.bin --device aeris10 --b cfar=os
+radarbench-studio --batch --file adc_data.bin --device ti-dca1000 --device-params cfg=profile.cfg --b cfar=os
 ```
 
 `--device` can be left out when only one adapter matches the file name;
@@ -312,7 +312,7 @@ compared.
 
 | File type | What to fill in |
 |---|---|
-| **Any radar (device adapters)** | Uses the adapters in `radarforge.devices` (one per product/format). Choose the device or leave "auto-detect from file name"; add `key=value` settings if the adapter needs them. What runs depends on what the device recorded: **raw** ADC samples → both full chains; **rd** (ready-made range-Doppler maps) → CFAR onward; **points / speed / tracks** (detections only) → detection filter + radarforge's tracker, shown in the top-down view (crosses = tracks). |
+| **Any radar (device adapters)** | Uses the adapters in `radarbench.devices` (one per product/format). Choose the device or leave "auto-detect from file name"; add `key=value` settings if the adapter needs them. What runs depends on what the device recorded: **raw** ADC samples → both full chains; **rd** (ready-made range-Doppler maps) → CFAR onward; **points / speed / tracks** (detections only) → detection filter + radarbench's tracker, shown in the top-down view (crosses = tracks). |
 | Raw binary (FMCW cube) | chirp start frequency, bandwidth, chirp and idle time, ADC rate, receivers, chirps per frame, samples per chirp, sample format, axis order |
 | TI DCA1000 `adc_data.bin` | the same FMCW values, plus the number of transmitters (TDM) |
 | Coffee-can `.wav`, Doppler mode | audio samples per frame (4410 = 0.1 s). One real audio channel measures **speed but not its sign**, so Studio keeps only one half of the spectrum (the mirror half would otherwise mask targets in the CFAR) and shows the speed as a positive number. The velocity axis of 44.1 kHz audio spans about ±1.4 km/s, so the views zoom to where the echoes are (scroll, or right-click > View All, to see everything). |
@@ -325,7 +325,7 @@ wiring or firmware convention that documentation cannot always prove), the
 spectrum is mirrored and everything moving away reads as approaching. The
 **Doppler sign** box in *Open recording* (`--doppler-sign -1` in batch mode)
 flips it; range is unchanged. Check once: record someone walking **away** from
-the radar; radarforge's convention is + = receding, so their velocity must read
+the radar; radarbench's convention is + = receding, so their velocity must read
 positive. The box is enabled for every device adapter that has a
 `doppler_sign` option, for raw binary files (Studio reverses the order of the
 pulses: the phase steps then run backwards, exactly as for a target at −v)
@@ -333,8 +333,8 @@ and for AERIS-10. It is greyed out, with the reason in its tooltip, where a
 flip is meaningless (a single-channel coffee-can recording cannot know the
 direction at all).
 
-**Recordings with truth.** radarforge's own format (`.orad.npz`, device
-`radarforge`) can store the true targets of every frame. Such recordings are
+**Recordings with truth.** radarbench's own format (`.orad.npz`, device
+`radarbench`) can store the true targets of every frame. Such recordings are
 scored like scenarios (pd, false alarms, range / velocity / angle errors).
 **File → Save scenario as recording** writes the current scenario this way,
 so you can share exactly the data a comparison ran on.
@@ -400,7 +400,7 @@ integrated sidelobe ratios (`pslr_db` is the worse of the two cuts) and time.
 A SAR image is of a stationary scene, so there is no velocity row: something
 that moves appears displaced along the rail instead.
 
-Batch mode: `radarforge-studio --batch --sar-scene coffee_can_close_pair --a aperture_window=rect --b aperture_window=hann`
+Batch mode: `radarbench-studio --batch --sar-scene coffee_can_close_pair --a aperture_window=rect --b aperture_window=hann`
 (keys: `sar_image`, `window`, `aperture_window`, `upsample`, `autofocus`;
 `--sar-file X.wav` for a recording). The gate fails (exit 3) if B finds
 fewer reflectors, places them worse, has coarser resolution beyond the margin,
@@ -413,11 +413,11 @@ taper merges the close pair into one peak.
 
 | Symptom | Fix |
 |---|---|
-| "needs PySide6 and pyqtgraph" | `pip install "radarforge[studio]"` (or `pip install PySide6 pyqtgraph`) |
+| "needs PySide6 and pyqtgraph" | `pip install "radarbench[studio]"` (or `pip install PySide6 pyqtgraph`) |
 | My plugin is not in the dropdown | Check the red box and the log: did it load? Is `kind` right? Save again (auto-reload) or press **Reload**. |
 | Batch mode exits with code 3 | Chain B regressed beyond `--max-regression`; the `FAIL` lines say on which metric. |
 | A target reads a speed that is far too low | It probably exceeds the speed limit and wraps around: see the yellow banner and "Speed limit" above. |
 | Everything moves the wrong way in a recording | Set **Doppler sign** to −1 (see section 6). |
-| "no cfar stage called ..." in batch mode | pass the file with `--plugin`, or put it in `~/.radarforge/plugins` |
+| "no cfar stage called ..." in batch mode | pass the file with `--plugin`, or put it in `~/.radarbench/plugins` |
 | `os` CFAR: first run is slow | it calibrates its threshold once per process (Monte Carlo); later runs are fast |
 | A recording shows nothing sensible | the waveform values are probably wrong: check a target at a known distance first |

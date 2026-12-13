@@ -1,6 +1,6 @@
 # Tutorial 2: range-Doppler maps and CFAR detection, from first principles
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/02_range_doppler_cfar.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/02_range_doppler_cfar.ipynb)
 
 **What you will learn:** what radar noise looks like statistically; why a
 fixed detection threshold fails; how a **CFAR** detector (Constant False Alarm
@@ -42,8 +42,8 @@ Let's check that on simulated noise (no targets at all):
 
 ```python
 import numpy as np
-import radarforge as orad
-from radarforge import cfar
+import radarbench as orad
+from radarbench import cfar
 
 radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
                   sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=4)
@@ -273,9 +273,9 @@ print(orad.report([orad.match_detections(result.detections, movers, max_range_er
 
 ```text
 target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-cyclist         1.00      -0.01m      0.01m   -0.00m/s  0.00    0.08°
-car             1.00       0.02m      0.02m   -0.00m/s  0.00    0.01°
-child           1.00       0.02m      0.02m   -0.04m/s  0.04    0.01°
+cyclist         1.00       0.00m      0.00m   -0.00m/s  0.00    0.08°
+car             1.00       0.00m      0.00m   -0.00m/s  0.00    0.01°
+child           1.00      -0.00m      0.00m   -0.04m/s  0.04    0.01°
 ```
 
 ## What you did

@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes go into the latest release only. Upgrade with `pip install -U radarforge`.
+Security fixes go into the latest release only. Upgrade with `pip install -U radarbench`.
 
 ## Reporting a vulnerability
 
@@ -18,7 +18,7 @@ version you tested. You should get a first reply within 7 days.
 
 ## What counts
 
-RadarForge reads files and data streams from radars and public datasets. The most likely
+RadarBench reads files and data streams from radars and public datasets. The most likely
 security problems are therefore in the **readers**: a crafted recording that makes a reader
 crash in a way that could be abused, use huge amounts of memory, or write outside the folder
 it was asked to. Studio plug-ins are ordinary Python files and run with your full

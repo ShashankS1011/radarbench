@@ -2,7 +2,7 @@
 # docstrings by mkdocstrings) and publishes it to GitHub Pages.
 #
 # One-time setup on GitHub: repo Settings -> Pages -> Build and deployment ->
-# Source: "GitHub Actions". The site then appears at https://fahmeddd.github.io/radarforge/
+# Source: "GitHub Actions". The site then appears at https://fahmeddd.github.io/radarbench/
 name: Docs
 
 on:

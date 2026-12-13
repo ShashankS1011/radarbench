@@ -50,7 +50,7 @@ def test_notebook_is_up_to_date_with_its_tutorial(md):
 def test_notebook_structure_badge_and_no_stored_outputs(md):
     nb = nbformat.read(NOTEBOOKS / f"{md.stem}.ipynb", as_version=4)
     install = nb.cells[1]
-    assert install.cell_type == "code" and "pip" in install.source and "radarforge[plot] @ git+" in install.source
+    assert install.cell_type == "code" and "pip" in install.source and "radarbench[plot] @ git+" in install.source
     code = [c for c in nb.cells if c.cell_type == "code"]
     assert all(not c.get("outputs") for c in code), "commit notebooks without outputs"
     assert any("assert" in c.source and ("velocity" in c.source or "rate" in c.source) for c in code), \

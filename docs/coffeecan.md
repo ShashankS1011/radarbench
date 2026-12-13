@@ -1,4 +1,4 @@
-# The MIT coffee-can radar in RadarForge
+# The MIT coffee-can radar in RadarBench
 
 This guide is for anyone who has built (or wants to understand) the 2.4 GHz
 "coffee-can radar" from MIT Lincoln Laboratory's short course *Build a Small
@@ -6,10 +6,10 @@ Radar System Capable of Sensing Range, Doppler, and Synthetic Aperture Radar
 Imaging* (MIT OpenCourseWare RES.LL-003, IAP 2011; see
 [references](references.md#mit-coffee-can-radar)). It starts from the physics,
 then covers how to record, how to measure your own unit, how to run all three
-modes in RadarForge, how well each mode works, and what RadarForge finds in
+modes in RadarBench, how well each mode works, and what RadarBench finds in
 MIT's own example recordings.
 
-The code below uses the module `radarforge.coffeecan` (imported as `cc`).
+The code below uses the module `radarbench.coffeecan` (imported as `cc`).
 
 ---
 
@@ -63,8 +63,8 @@ is blanked while it moves, so the gaps in the sync mark each new position.
 
 ```python
 import numpy as np
-import radarforge as orad
-from radarforge import coffeecan as cc, sar
+import radarbench as orad
+from radarbench import coffeecan as cc, sar
 
 radar = cc.coffee_can_fmcw()                     # course ISM sweep: 2402-2495 MHz in 20 ms
 print(f"slope {radar.slope / 1e9:.2f} GHz/s; 10 m -> {2 * radar.slope * 10 / orad.C:.0f} Hz beat")
@@ -88,22 +88,22 @@ Doppler: 16.6 Hz per m/s
 * **Format.** Record **uncompressed WAV** (PCM, 16 or 24-bit; 32-bit float is
   also fine) at 44.1 kHz or 48 kHz. 96 kHz works too but adds nothing, because
   the video filter stops at 15 kHz. Never use MP3/AAC/M4A: compression throws
-  away the quiet tones that are your targets. RadarForge refuses compressed
+  away the quiet tones that are your targets. RadarBench refuses compressed
   WAVs with an explanation.
 * **Turn off all "enhancements"**: automatic gain control, noise suppression,
   echo cancellation. They change the signal in time-varying ways that look
   like fake targets.
 * **Which channel.** Course wiring is left = sync, right = video. If yours is
-  swapped, RadarForge notices (the sync is the channel that looks like a
+  swapped, RadarBench notices (the sync is the channel that looks like a
   square wave) and tells you.
 * **Levels.** Set the video gain to the *maximum that does not clip*, as the
   course says: on the loudest moment of the recording (something close and
   moving), the video should peak around half of full scale. Clipping flattens
   the tops of the tones, which creates harmonics: ghost targets at 2x and 3x
-  the true range or speed. RadarForge warns when it sees clipping. The sync
+  the true range or speed. RadarBench warns when it sees clipping. The sync
   only needs to be a clean square wave of any reasonable size.
 * **Polarity.** Some builds (MIT's own example among them) record the sync
-  upside down: low during the up-ramp. RadarForge can measure which way round
+  upside down: low during the up-ramp. RadarBench can measure which way round
   it is when something is moving in the scene (section 4).
 
 ## 3. How to measure your own unit
@@ -236,7 +236,7 @@ mode sar: 49 rail positions found from the sync gaps (truth 49)
 SAR scenes do not move, so there is no velocity to check in this mode; the
 accuracy table in section 6 gives the positions.
 
-## 5. Real recordings are messy: what RadarForge handles
+## 5. Real recordings are messy: what RadarBench handles
 
 Every case below has a test in `tests/test_coffeecan.py` that synthesises the
 problem, saves a WAV, and checks range and speed against the truth (or checks
@@ -258,7 +258,7 @@ that the error message says what is wrong).
 | Sound card AC coupling (the sync square wave droops) | The sync levels come from the data, with hysteresis, so droop does not matter. |
 | A ranging file opened as Doppler, or the reverse | An error says which mode the file is in and what to use instead. |
 
-**How the sync is read.** RadarForge takes the sync's high and low levels from
+**How the sync is read.** RadarBench takes the sync's high and low levels from
 the recording (its 2nd and 98th percentiles) and switches state only after the
 sync has passed 25 % of the swing beyond half-way (a *Schmitt trigger*, so
 noise cannot make extra edges). A stretch held near the middle level is
@@ -280,7 +280,7 @@ improvement on a recording whose period is 40.013 ms.
 down-sweep for a still object: both give the same tone. A *moving* object can.
 Its Doppler shift adds to the beat on the up-ramp and subtracts on the
 down-ramp (*range–Doppler coupling*, section 6). So for an object moving away
-(its beat rising over time), the up-ramp tone is the higher one. RadarForge
+(its beat rising over time), the up-ramp tone is the higher one. RadarBench
 compares the tones after rising and falling sync edges with the trend of the
 tone, many times over, and decides only when the evidence clearly agrees.
 
@@ -310,7 +310,7 @@ With a walker (1.4 m/s) and a car (13.4 m/s, approaching) in the same
 recording, the strongest peak below 5 m/s reads 1.42 m/s and the strongest
 above 5 m/s reads 13.41 m/s.
 
-**Why the sign is lost.** Positive velocity means moving away (RadarForge's
+**Why the sign is lost.** Positive velocity means moving away (RadarBench's
 convention). The jogger and the town car are approaching (negative velocity),
 yet they read as positive *speeds*. One audio channel records `cos(2 pi f_D t)`, and
 `cos` is the same for `+f_D` and `-f_D`, so the spectrum is mirror-symmetric
@@ -351,7 +351,7 @@ sign. The **range rate** comes from how the up-ramp range changes over time
 
 **When the triangle is not symmetric.** Real ramp generators often sweep
 down a little faster or slower than up, so a still object appears at a
-slightly different range on the down-ramp. RadarForge measures the ratio of
+slightly different range on the down-ramp. RadarBench measures the ratio of
 the two slopes from the still objects in the scene (`cc.estimate_slope_ratio`:
 complex averaging over ramps so movers cancel, and only bins the 2-pulse
 canceller shows to be still), corrects for it, and adds the ratio's
@@ -415,20 +415,20 @@ placed to about 0.1 m because each one is a single clean point.
 MIT's course includes three example WAV files recorded with a coffee-can
 radar: a ranging recording of people running outdoors, a Doppler recording of
 traffic off a highway exit, and a SAR recording. They are © MIT / Gregory L.
-Charvat, licensed **CC BY-NC-SA**, and are **not included** with RadarForge.
+Charvat, licensed **CC BY-NC-SA**, and are **not included** with RadarBench.
 Download them from the course page if you want to repeat this. The settings
 below (sweep, Doppler carrier, block length, inverted inputs) are taken from
 the parameters in MIT's processing scripts; no MIT code is copied.
 
 To run the checks yourself, point the environment variable
-`RADARFORGE_MIT_COFFEECAN_DIR` at the folder holding `ranging_files/`,
+`RADARBENCH_MIT_COFFEECAN_DIR` at the folder holding `ranging_files/`,
 `doppler_files/` and `sar_files/`. The real-data tests in
 `tests/test_coffeecan.py` are skipped when it is not set.
 
 ```python
 # needs MIT's example files (see above)
 import os
-D = os.environ["RADARFORGE_MIT_COFFEECAN_DIR"]
+D = os.environ["RADARBENCH_MIT_COFFEECAN_DIR"]
 rec = cc.open_wav(os.path.join(D, "ranging_files", "running_outside_20ms.wav"),
                   preset="mit_example", polarity="auto")      # measure the polarity, don't assume it
 t, profiles, info = rec.ranging(return_info=True)
@@ -446,20 +446,20 @@ PolarityResult(polarity='inverted', agreement=-0.57..., n_pairs=476, explanation
 
 **Ranging (`running_outside_20ms.wav`).**
 
-* **Polarity.** Without being told, RadarForge measured the sync as
+* **Polarity.** Without being told, RadarBench measured the sync as
   **inverted** (low during the up-ramp) from the runners' range–Doppler
   coupling: 476 clean comparisons, net agreement -0.57. MIT's scripts reach
   the same conclusion ("the input appears to be inverted") and multiply both
   channels by -1.
 * **The ramp is longer than 20 ms.** The sync is high for 21.3 ms and low for
-  21.2 ms (period 42.5 ms, not 40). Like MIT's script, RadarForge uses the
+  21.2 ms (period 42.5 ms, not 40). Like MIT's script, RadarBench uses the
   first 20 ms of each ramp.
 * **The RTI** (2-pulse canceller, 2260–2590 MHz sweep, 0.45 m resolution)
   shows the same picture as MIT's reference image `ranging_example.tif`. Two
   people start next to the radar (at about 3 s and 15 s), run out to about
   68 m and back, and their tracks cross near 45 m at about 42 s. MIT's image
   shows vertical streaks (clutter leaking through the canceller); they are
-  fainter in RadarForge's, as expected from the sub-sample ramp alignment and
+  fainter in RadarBench's, as expected from the sub-sample ramp alignment and
   the window.
 * **Runners' range and speed**, from `rec.follow()` started near each runner
   (medians over 2 s; signs: + = moving away):
@@ -488,7 +488,7 @@ PolarityResult(polarity='inverted', agreement=-0.57..., n_pairs=476, explanation
   slope-ratio correction described next (it scales the down-ramp range). Why the triangle Doppler is harder
   on this recording: with MIT's wide 330 MHz sweep the coupling is only
   0.15 m per m/s, so 0.1 m of range error is 0.35 m/s of Doppler error. Also,
-  MIT's triangle is **not symmetric**. RadarForge measured the down-ramp's
+  MIT's triangle is **not symmetric**. RadarBench measured the down-ramp's
   range scale to be **2.6 % ± 0.6 % larger** than the up-ramp's, by lining up
   the *still* clutter on both ramps (`cc.estimate_slope_ratio`: it averages
   the ramps' complex spectra in 1.3 s blocks, so movers average away, and
@@ -497,7 +497,7 @@ PolarityResult(polarity='inverted', agreement=-0.57..., n_pairs=476, explanation
   corrects for that. Without this correction the down-ramp is 0.8 m off at
   30 m, and the Doppler velocities come out with the wrong sign.
 
-**Doppler (`Off of Newton Exit 17.wav`).** RadarForge found no sync square
+**Doppler (`Off of Newton Exit 17.wav`).** RadarBench found no sync square
 wave (the left channel is silent) and chose Doppler mode on the right
 channel by itself. With MIT's settings (2590 MHz carrier, 0.25 s blocks),
 the speed–time image shows a series of vehicles, each one a curve that drops
@@ -510,9 +510,9 @@ radar beside the road sees only part of each car's speed (radial speed =
 speed x cos(angle)). The sign is unknown (one channel), so approaching and
 departing traffic look alike.
 
-**SAR (`towardswarehouse.wav`).** RadarForge identifies it as SAR mode: the
+**SAR (`towardswarehouse.wav`).** RadarBench identifies it as SAR mode: the
 sync is blanked for 2–4 s between bursts of ramps. Image formation from this
-recording is covered by the SAR module (`radarforge.sar`), which uses
+recording is covered by the SAR module (`radarbench.sar`), which uses
 `cc.sar_positions(..., polarity="inverted", max_stop_s=0.25)` for the
 per-position profiles.
 
@@ -526,8 +526,8 @@ ramps = 0.64 s per frame) go in the device-parameter field (`--device-params`
 on the command line). From the command line:
 
 ```text
-python -m radarforge.studio --batch --file ranging.wav --device coffeecan-ranging
-python -m radarforge.studio --batch --file doppler.wav --device coffeecan-doppler
+python -m radarbench.studio --batch --file ranging.wav --device coffeecan-ranging
+python -m radarbench.studio --batch --file doppler.wav --device coffeecan-doppler
 ```
 
 A recording has no truth, so Studio shows detections and maps but cannot score
@@ -540,7 +540,7 @@ Their *range* is right. For speeds, use range rate or triangle Doppler
 works too:
 
 ```text
-python -m radarforge.studio --screenshot ranging.png --file ranging.wav --device coffeecan-ranging
+python -m radarbench.studio --screenshot ranging.png --file ranging.wav --device coffeecan-ranging
 ```
 
 ## 9. What has been verified, honestly
@@ -555,7 +555,7 @@ python -m radarforge.studio --screenshot ranging.png --file ranging.wav --device
   checks (MIT's reference image, sensible human and vehicle speeds, two
   independent velocity measurements that agree in sign), not accuracy
   measurements.
-* Nothing here was tested on a coffee-can radar built by a RadarForge
+* Nothing here was tested on a coffee-can radar built by a RadarBench
   developer. If you run your own unit, the first things to check are the
   sweep (section 3) and the polarity note that `rec.ranging(return_info=True)`
   prints.

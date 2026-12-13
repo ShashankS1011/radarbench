@@ -6,7 +6,7 @@ filter, continuous triangle ramp), reads it back, and checks range AND
 velocity/speed against the truth - or checks that a beginner gets a clear error.
 
 Real-data tests use MIT's example recordings (CC BY-NC-SA, never bundled) found
-through the RADARFORGE_MIT_COFFEECAN_DIR environment variable; they skip if it is unset.
+through the RADARBENCH_MIT_COFFEECAN_DIR environment variable; they skip if it is unset.
 """
 
 from __future__ import annotations
@@ -20,13 +20,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge import coffeecan as cc, sar
-from radarforge.waveforms.base import C
+import radarbench as orad
+from radarbench import coffeecan as cc, sar
+from radarbench.waveforms.base import C
 
 ROOT = Path(__file__).resolve().parents[1]
-MIT_DIR = os.environ.get("RADARFORGE_MIT_COFFEECAN_DIR")
-needs_mit = pytest.mark.skipif(not MIT_DIR, reason="RADARFORGE_MIT_COFFEECAN_DIR not set (MIT files are not bundled)")
+MIT_DIR = os.environ.get("RADARBENCH_MIT_COFFEECAN_DIR")
+needs_mit = pytest.mark.skipif(not MIT_DIR, reason="RADARBENCH_MIT_COFFEECAN_DIR not set (MIT files are not bundled)")
 
 WALKER = orad.Target(range=12, velocity=1.0, snr_db=0)
 WALL = orad.Target(range=45, velocity=0.0, snr_db=15)
@@ -113,7 +113,7 @@ def test_doppler_matches_course_processing(tmp_path):
     truth = 8 + 4 * t
     assert len(course) == len(t)
     assert np.max(np.abs(course - truth)) < 0.6  # course: within one 0.6 m/s bin
-    assert np.max(np.abs(speed - truth)) < 0.25  # radarforge (interpolated peak): better
+    assert np.max(np.abs(speed - truth)) < 0.25  # radarbench (interpolated peak): better
     assert np.max(np.abs(speed - course)) < 0.6
 
 
@@ -460,7 +460,7 @@ def test_guide_code_blocks_run(tmp_path, monkeypatch):
 
 
 def test_device_adapters(tmp_path):
-    from radarforge.devices import get_device, open_recording
+    from radarbench.devices import get_device, open_recording
 
     p = tmp_path / "r.wav"
     cc.synthesize_recording("ranging", p, duration=3, targets=[WALKER, WALL], swap_channels=True,
@@ -499,12 +499,12 @@ def test_studio_batch_opens_coffeecan_wavs(tmp_path):
     d = tmp_path / "d.wav"
     cc.synthesize_recording("doppler", d, duration=1, targets=[orad.Target(20, 6.0, snr_db=0)], rng=25)
     for path, dev in [(p, "coffeecan-ranging"), (d, "coffeecan-doppler")]:
-        out = subprocess.run([sys.executable, "-m", "radarforge.studio", "--batch", "--file", str(path), "--device", dev],
+        out = subprocess.run([sys.executable, "-m", "radarbench.studio", "--batch", "--file", str(path), "--device", dev],
                              capture_output=True, text=True, timeout=300, cwd=ROOT)
         assert out.returncode == 0, out.stdout + out.stderr
         assert "error" not in out.stdout.lower().split("metric")[0], out.stdout
         assert "n_frames" in out.stdout
-    from radarforge.studio import core
+    from radarbench.studio import core
 
     src = core.make_file_source(core.FileParams(kind="wav_ranging", path=str(p), ramps_per_frame=8, max_frames=3))
     assert src.waveform.n_chirps == 8
@@ -521,7 +521,7 @@ def test_studio_screenshot_of_coffeecan_wav(tmp_path):
     cc.synthesize_recording("ranging", p, duration=3, targets=[WALKER, WALL], rng=26)
     png = tmp_path / "shot.png"
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    out = subprocess.run([sys.executable, "-m", "radarforge.studio", "--screenshot", str(png), "--file", str(p),
+    out = subprocess.run([sys.executable, "-m", "radarbench.studio", "--screenshot", str(png), "--file", str(p),
                           "--device", "coffeecan-ranging"], capture_output=True, text=True, timeout=300, cwd=ROOT,
                          env=env)
     assert out.returncode == 0, out.stdout + out.stderr

@@ -1,4 +1,4 @@
-"""Before/after timings for the radarforge.accel speed-ups.
+"""Before/after timings for the radarbench.accel speed-ups.
 
 Run:   python benchmarks/bench_accel.py            (all workloads, ~3-6 minutes)
        python benchmarks/bench_accel.py --cpu      (CPU time on one core: robust on a busy machine)
@@ -10,7 +10,7 @@ Columns
 before   the code as it was before the speed-ups (reproduced in ``benchmarks/reference.py``
          and swapped in for the duration of the measurement)
 numpy    the current default (pure NumPy, no optional dependency)
-numba    ``radarforge.accel.set_backend("numba")`` (``pip install "radarforge[fast]"``), if installed
+numba    ``radarbench.accel.set_backend("numba")`` (``pip install "radarbench[fast]"``), if installed
 
 Every row also checks the result against "before": masks/noise must be identical,
 SAR images within 1e-9 of the peak. Times are the *minimum* of several runs, the
@@ -34,8 +34,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 import reference  # noqa: E402
 
-import radarforge as orad  # noqa: E402
-from radarforge import accel, cfar  # noqa: E402
+import radarbench as orad  # noqa: E402
+from radarbench import accel, cfar  # noqa: E402
 
 CLOCK = time.perf_counter  # --cpu switches to time.process_time (see main)
 
@@ -79,8 +79,8 @@ def cfar_rows(repeats):
 
 def first_os_frame_row():
     """The one-off cost of the first OS-CFAR frame: Pfa calibration on simulated noise."""
-    from radarforge.bench import SCENARIOS
-    from radarforge.pipeline import _OS_EFF_CACHE, RadarPipeline
+    from radarbench.bench import SCENARIOS
+    from radarbench.pipeline import _OS_EFF_CACHE, RadarPipeline
 
     sc = SCENARIOS["street_77ghz"]
     raw = next(iter(sc.frames(1)))[1]
@@ -110,8 +110,8 @@ def first_os_frame_row():
 
 
 def pipeline_rows(repeats):
-    from radarforge.bench import SCENARIOS
-    from radarforge.pipeline import RadarPipeline
+    from radarbench.bench import SCENARIOS
+    from radarbench.pipeline import RadarPipeline
 
     rows = []
     for scene in ("street_77ghz", "crowded_street_77ghz"):
@@ -143,9 +143,9 @@ def pipeline_rows(repeats):
 
 
 def sar_row(n_pos, n_pix, repeats):
-    from radarforge.sar import Track, simulate_sar
-    from radarforge.sar.compress import range_profiles
-    from radarforge.waveforms import FMCW
+    from radarbench.sar import Track, simulate_sar
+    from radarbench.sar.compress import range_profiles
+    from radarbench.waveforms import FMCW
 
     wf = FMCW(fc=76.5e9, bandwidth=1e9, chirp_duration=40e-6, idle_time=10e-6, sample_rate=10e6,
               n_samples=400, n_chirps=1)
@@ -207,7 +207,7 @@ def main():
         except ImportError:
             pass
     reps = 2 if args.quick else 4
-    print(f"radarforge accel benchmark | backends available: {accel.available_backends()} | "
+    print(f"radarbench accel benchmark | backends available: {accel.available_backends()} | "
           f"CPU threads: {os.cpu_count()} | load average: {os.getloadavg()[0]:.1f} | "
           f"clock: {'CPU time, 1 thread' if args.cpu else 'wall time, all threads'}", flush=True)
     rows = cfar_rows(reps)

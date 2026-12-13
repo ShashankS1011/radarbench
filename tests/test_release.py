@@ -20,7 +20,7 @@ U, T = O.upper(), O.capitalize()
 
 
 def _load_rename():
-    spec = importlib.util.spec_from_file_location("rename_script", ROOT / "scripts" / "rename_to_radarforge.py")
+    spec = importlib.util.spec_from_file_location("rename_script", ROOT / "scripts" / "rename_to_radarbench.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -28,15 +28,15 @@ def _load_rename():
 
 def test_rename_keeps_case_and_leaves_third_party_names():
     convert = _load_rename().convert
-    assert convert(f"import {O} as orad") == "import radarforge as orad"
-    assert convert(f"python -m {O}.studio") == "python -m radarforge.studio"
-    assert convert(f'pip install "{O}[studio]"') == 'pip install "radarforge[studio]"'
-    assert convert(f"ISO_TO_{U} x_{O} {T}Native") == "ISO_TO_RADARFORGE x_radarforge RadarForgeNative"
-    assert convert(f"{O} Studio window") == "RadarForge Studio window"
+    assert convert(f"import {O} as orad") == "import radarbench as orad"
+    assert convert(f"python -m {O}.studio") == "python -m radarbench.studio"
+    assert convert(f'pip install "{O}[studio]"') == 'pip install "radarbench[studio]"'
+    assert convert(f"ISO_TO_{U} x_{O} {T}Native") == "ISO_TO_RADARBENCH x_radarbench RadarBenchNative"
+    assert convert(f"{O} Studio window") == "RadarBench Studio window"
     # Column padding after the name shrinks by the 3 added characters, so tables stay aligned.
     row = f"{O:<21s}raw     x"
-    assert convert(row) == f"{'radarforge':<21s}raw     x" and len(convert(row)) == len(row)
-    assert convert(f"# {O}  ok") == "# radarforge  ok"           # never below 2 spaces
+    assert convert(row) == f"{'radarbench':<21s}raw     x" and len(convert(row)) == len(row)
+    assert convert(f"# {O}  ok") == "# radarbench  ok"           # never below 2 spaces
     # PreSense OpenRadar is a different project: never touched.
     assert convert("OpenRadar openradar github.com/PreSenseRadar/OpenRadar") == \
         "OpenRadar openradar github.com/PreSenseRadar/OpenRadar"
@@ -64,13 +64,13 @@ def test_rename_script_on_a_tiny_project(tmp_path):
     assert rename.main(["--root", str(tmp_path), "--dry-run"]) == 0
     assert pkg.exists()                                                  # dry run wrote nothing
     assert rename.main(["--root", str(tmp_path)]) == 0
-    assert not pkg.exists() and (tmp_path / "radarforge" / "__init__.py").exists()
-    assert (tmp_path / "tests" / "test_x.py").read_text() == "import radarforge\n"
-    assert "OpenRadar's" in (tmp_path / "radarforge" / "__init__.py").read_text()
+    assert not pkg.exists() and (tmp_path / "radarbench" / "__init__.py").exists()
+    assert (tmp_path / "tests" / "test_x.py").read_text() == "import radarbench\n"
+    assert "OpenRadar's" in (tmp_path / "radarbench" / "__init__.py").read_text()
     assert (tmp_path / "CHANGELOG.md").read_text() == f"formerly {O}\n"   # history kept
     nb_after = json.loads((tmp_path / "notebooks" / "01.ipynb").read_text())   # still valid JSON
-    assert nb_after["cells"][0]["source"] == ["if importlib.util.find_spec('radarforge') is None:\n",
-                                              "    import radarforge\n"]
+    assert nb_after["cells"][0]["source"] == ["if importlib.util.find_spec('radarbench') is None:\n",
+                                              "    import radarbench\n"]
     assert rename.main(["--root", str(tmp_path), "--check"]) == 0        # nothing left
     assert rename.main(["--root", str(tmp_path)]) == 0                   # second run: no-op
 

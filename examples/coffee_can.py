@@ -11,9 +11,9 @@ Run:  python examples/coffee_can.py
 
 import numpy as np
 
-import radarforge as orad
-from radarforge import coffeecan as cc
-from radarforge import sar
+import radarbench as orad
+from radarbench import coffeecan as cc
+from radarbench import sar
 
 radar = cc.coffee_can_fmcw()  # 2.40-2.50 GHz, 20 ms up-ramp, audio-rate sampling
 print(radar.summary())
@@ -55,7 +55,7 @@ print(f"SAR mode: {len(stops)} rail positions found from sync gaps; cross-range 
 
 try:
     import matplotlib.pyplot as plt
-    from radarforge.plotting import plot_rti, plot_sar
+    from radarbench.plotting import plot_rti, plot_sar
 
     fig, axes = plt.subplots(1, 3, figsize=(17, 5))
     axes[0].imshow(d_db.T, aspect="auto", origin="lower", cmap="jet", vmin=-40, vmax=0,

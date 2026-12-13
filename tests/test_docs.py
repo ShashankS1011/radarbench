@@ -90,7 +90,7 @@ def test_readme_quickstart_runs(tmp_path, monkeypatch):
 
 def test_centre_frequency_claim_in_theory():
     """theory.md section 19: using the start frequency reads (fc + B/2)/fc fast, ~3 % for 4 GHz at 60 GHz."""
-    import radarforge as orad
+    import radarbench as orad
 
     wide = orad.FMCW(fc=60e9, bandwidth=4e9, chirp_duration=64e-6, idle_time=36e-6,
                      sample_rate=4e6, n_samples=256, n_chirps=64)
@@ -99,5 +99,5 @@ def test_centre_frequency_claim_in_theory():
     assert "## 19. Which frequency sets the velocity in FMCW?" in (ROOT / "docs" / "theory.md").read_text("utf-8")
 
 
-if os.environ.get("RADARFORGE_DOCS_SKIP"):  # escape hatch for very slow machines
-    pytestmark = pytest.mark.skip("RADARFORGE_DOCS_SKIP set")
+if os.environ.get("RADARBENCH_DOCS_SKIP"):  # escape hatch for very slow machines
+    pytestmark = pytest.mark.skip("RADARBENCH_DOCS_SKIP set")

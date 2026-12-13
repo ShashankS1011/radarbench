@@ -1,6 +1,6 @@
 # Multi-target tracking, from first principles
 
-This guide explains what `radarforge.tracking` does and *why*, starting from
+This guide explains what `radarbench.tracking` does and *why*, starting from
 nothing. If you have done [Tutorial 4](tutorials/04_tracking.md) you have
 already used the tracker; this page opens the box. Every idea here is a
 textbook method: Bar-Shalom, Li & Kirubarajan, *Estimation with Applications
@@ -54,7 +54,7 @@ Prediction uses a **motion model**:
   rotates at ω rad/s, so it moves along a circle. ω is part of the state and is
   estimated from the data.
 
-Both are in `radarforge.tracking`: `ConstantVelocity(sigma_a)` and
+Both are in `radarbench.tracking`: `ConstantVelocity(sigma_a)` and
 `ConstantTurn(sigma_a, sigma_omega)`.
 
 ## 3. Measure: what would the radar see from that prediction?
@@ -82,7 +82,7 @@ cross-range velocity is unknown by ±15 m/s or so. The product of that
 uncertainty and the cross-range position uncertainty, divided by range, is
 often *larger than the Doppler noise itself*. The tangent approximation ignores
 that, and the plain EKF becomes **overconfident** — its P says ±0.3 m/s while
-the real error is twice that. `radarforge` uses the textbook second-order
+the real error is twice that. `radarbench` uses the textbook second-order
 correction (Bar-Shalom et al. 2001, §10.3.3): it adds the curvature's average
 to the prediction and its spread to the expected miss distance. A test
 (`test_second_order_terms_fix_early_overconfidence`) shows the difference.
@@ -183,8 +183,8 @@ turn model would never get the evidence it needs to take over.
 ```python
 import math
 import numpy as np
-import radarforge as orad
-from radarforge.tracking import IMM, ConstantTurn, ConstantVelocity, TrackScorer, TruthPoint
+import radarbench as orad
+from radarbench.tracking import IMM, ConstantTurn, ConstantVelocity, TrackScorer, TruthPoint
 
 def truth_at(t, v=15.0, w=0.4):
     """Straight along +x for 4 s, then a 0.4 rad/s left turn."""
@@ -276,7 +276,7 @@ gates are too small and it loses targets. Two textbook checks:
 
 - **NEES** (normalised estimation error squared): `eᵀ P⁻¹ e`, with `e` the true
   error. If P is honest, NEES is chi-square with 4 degrees of freedom (mean 4).
-  `radarforge.tracking.nees(track, truth_state)`.
+  `radarbench.tracking.nees(track, truth_state)`.
 - **NIS** (normalised innovation squared): `yᵀ S⁻¹ y`, which needs no truth.
   Chi-square with 3 degrees of freedom. `Track.last_nis`.
 
@@ -310,7 +310,7 @@ will be next.
 
 Truth can be given as `CartesianTarget` (a straight-line trajectory, evaluated
 at each frame's time), as the polar `Target` snapshots that
-`radarforge.simulate_scene` yields (radial velocity only, so the 2-D velocity
+`radarbench.simulate_scene` yields (radial velocity only, so the 2-D velocity
 error is NaN), or as `TruthPoint(label, x, y, vx, vy)`.
 
 ## 12. Parameter cheat sheet

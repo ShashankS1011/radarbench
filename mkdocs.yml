@@ -2,12 +2,12 @@
 #   pip install -e ".[docs]"
 #   mkdocs serve            # live preview at http://127.0.0.1:8000
 #   mkdocs build --strict   # what CI runs; warnings (broken links...) fail the build
-site_name: RadarForge
+site_name: RadarBench
 site_description: "OpenCV for radar: an open-source Python radar toolkit, explained from first principles."
 site_author: Fahim Ahmed
-site_url: https://fahmeddd.github.io/radarforge/
-repo_url: https://github.com/fahmeddd/radarforge
-repo_name: fahmeddd/radarforge
+site_url: https://fahmeddd.github.io/radarbench/
+repo_url: https://github.com/fahmeddd/radarbench
+repo_name: fahmeddd/radarbench
 edit_uri: edit/main/docs/
 copyright: "Copyright &copy; 2026 Fahim Ahmed. MIT licence."
 
@@ -51,6 +51,10 @@ nav:
       - Performance: performance.md
       - Coffee-can radar guide: coffeecan.md
       - SAR (from first principles): sar.md
+      - Detection theory: detection_theory.md
+      - Waveforms and pulse compression: waveforms.md
+      - Angle finding (first principles): angle_finding.md
+      - Machine-learning datasets: ml.md
   - Reference:
       - Theory: theory.md
       - References: references.md

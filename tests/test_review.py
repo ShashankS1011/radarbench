@@ -16,10 +16,10 @@ import time
 import numpy as np
 import pytest
 
-import radarforge as orad
+import radarbench as orad
 
-registry = pytest.importorskip("radarforge.registry")
-from radarforge.pipeline import PipelineSettings, RadarPipeline  # noqa: E402
+registry = pytest.importorskip("radarbench.registry")
+from radarbench.pipeline import PipelineSettings, RadarPipeline  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -104,7 +104,7 @@ def test_register_replace_and_unknown_kind():
 
 def test_load_plugin_is_fresh_each_call(tmp_path):
     p = tmp_path / "review_plugin.py"
-    src = ("import numpy as np\nfrom radarforge.registry import register\n"
+    src = ("import numpy as np\nfrom radarbench.registry import register\n"
            "@register('cfar', 'review_hot', description='VERSION', replace=True)\n"
            "def f(power, ctx):\n    return np.full(power.shape, VALUE)\n")
     p.write_text(src.replace("VERSION", "v1").replace("VALUE", "False"))
@@ -225,7 +225,7 @@ def test_bad_plugin_output_is_reported():
 
 
 # ----------------------------------------------------------------------------- bench
-bench = pytest.importorskip("radarforge.bench")
+bench = pytest.importorskip("radarbench.bench")
 
 REQUIRED_SCENARIOS = {"street_77ghz", "crowded_street_77ghz", "mimo_77ghz", "marine_3ghz",
                       "traffic_cw_24ghz", "weak_target_77ghz"}

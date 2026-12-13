@@ -6,8 +6,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "radarforge"
-# The version lives in ONE place, radarforge/__init__.py (__version__ = "x.y.z").
+name = "radarbench"
+# The version lives in ONE place, radarbench/__init__.py (__version__ = "x.y.z").
 # setuptools reads it from there at build time, so the package and PyPI can never disagree.
 dynamic = ["version"]
 description = "OpenCV for radar: an open-source Python toolkit for pulsed, FMCW, MIMO and CW radars: simulation, processing, CFAR, beamforming, 3-D point clouds, micro-Doppler, SAR, tracking, device readers and the Studio A/B workbench."
@@ -38,52 +38,64 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/fahmeddd/radarforge"
-Documentation = "https://fahmeddd.github.io/radarforge/"
-Source = "https://github.com/fahmeddd/radarforge"
-Issues = "https://github.com/fahmeddd/radarforge/issues"
-Changelog = "https://github.com/fahmeddd/radarforge/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/fahmeddd/radarbench"
+Documentation = "https://fahmeddd.github.io/radarbench/"
+Source = "https://github.com/fahmeddd/radarbench"
+Issues = "https://github.com/fahmeddd/radarbench/issues"
+Changelog = "https://github.com/fahmeddd/radarbench/blob/main/CHANGELOG.md"
 
 # Optional extras: the core needs only NumPy. Install extras with e.g.
-#   pip install "radarforge[studio]"      or      pip install "radarforge[all]"
+#   pip install "radarbench[studio]"      or      pip install "radarbench[all]"
 [project.optional-dependencies]
 studio = ["PySide6>=6.4", "pyqtgraph>=0.13"]       # the desktop A/B workbench
-plot = ["matplotlib>=3.5"]                          # radarforge.plotting helpers
+plot = ["matplotlib>=3.5"]                          # radarbench.plotting helpers
 hdf5 = ["h5py>=3.0"]                                # Acconeer / AERIS-10 / dataset .h5 files
 ros = ["zstandard>=0.19", "lz4>=4.0"]               # compressed MCAP chunks (rosbag2 .db3 needs nothing)
 serial = ["pyserial>=3.5"]                          # live TI mmWave / OmniPreSense over a serial port
-fast = ["numba>=0.59"]                              # JIT-compiled OS-CFAR + SAR backprojection (radarforge.accel)
-all = ["radarforge[studio,plot,hdf5,ros,serial,fast]"]
+fast = ["numba>=0.59"]                              # JIT-compiled OS-CFAR + SAR backprojection (radarbench.accel)
+ml = ["torch>=2.0"]                                 # optional PyTorch Dataset / tiny CNN in radarbench.ml
+all = ["radarbench[studio,plot,hdf5,ros,serial,fast,ml]"]
 test = ["pytest>=7", "matplotlib>=3.5", "h5py>=3.0"]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5", "mkdocstrings[python]>=0.26", "mkdocs-gen-files>=0.5",
         "mkdocs-literate-nav>=0.6"]
 notebooks = ["nbformat>=5.7", "nbclient>=0.7", "ipykernel>=6", "matplotlib>=3.5"]  # build + run the Colab notebooks
-dev = ["radarforge[all,test,docs,notebooks]", "ruff>=0.6", "build>=1.0", "pyinstaller>=6.0"]
+dev = ["radarbench[all,test,docs,notebooks]", "ruff>=0.6", "build>=1.0", "pyinstaller>=6.0"]
 
 [project.scripts]
 # The command is already the final name; the target module is renamed with the package.
-radarforge-studio = "radarforge.studio.__main__:main"
+radarbench-studio = "radarbench.studio.__main__:main"
 
 [tool.setuptools.dynamic]
-version = {attr = "radarforge.__version__"}
+version = {attr = "radarbench.__version__"}
 
 [tool.setuptools.packages.find]
-include = ["radarforge*"]
+include = ["radarbench*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
-# ---- ruff (lint). CI runs it non-blocking for now; tighten later. --------
+# ---- ruff (lint). CI runs it as a blocking job. ----------------------------
 [tool.ruff]
 line-length = 120
 target-version = "py310"
-extend-exclude = ["build", "dist", "site", "packaging"]
+# notebooks/*.ipynb are generated from docs/tutorials/*.md (notebooks/build_notebooks.py) and
+# executed end to end in CI, so they are checked through the tutorials, not linted twice.
+extend-exclude = ["build", "dist", "site", "packaging", "notebooks/*.ipynb"]
 
 [tool.ruff.lint]
 # E/F = pycodestyle errors + pyflakes (real bugs: undefined names, unused imports),
 # W = whitespace, I = import order, B = common bug patterns, UP = modern syntax.
 select = ["E", "F", "W", "I", "B", "UP"]
-ignore = ["E501", "E741"]   # long lines and single-letter names like `l` are normal in maths code
+ignore = [
+    "E501", "E741",   # long lines and single-letter names like `l` are normal in maths code
+    "E702", "E731",   # `a = 1; b = 2` and small named lambdas keep compact numeric code readable
+    "B905",           # zip() without strict=: our zips pair arrays of equal length by construction
+    "B007",           # unused loop variables (`for k in range(n)`) are a naming choice, not a bug
+    # Style-only rules not yet applied to the existing code (fixing them would reformat dozens of
+    # untouched files at once). New code should still follow them; remove an entry once applied.
+    "I001",           # import sorting
+    "UP007", "UP031", "UP035", "UP037",   # newer annotation / formatting syntax
+]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["B"]

@@ -1,6 +1,6 @@
 # Tutorial 7: reading a real recording (AERIS-10, TI, WAV)
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/07_real_recordings.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb)
 
 **What you will learn:** what a radar recording actually contains; why the
 library must know the radar's waveform to make sense of it; and how to open
@@ -20,7 +20,7 @@ or "metres per second". To turn them into range and velocity you need to know
 sample rate, how many chirps per frame, and how the bytes are laid out. Get
 one of these wrong and every detection lands at the wrong place — silently.
 
-Radars also hand you data at different stages of processing. RadarForge calls
+Radars also hand you data at different stages of processing. RadarBench calls
 these **kinds**:
 
 | kind | each frame holds | example |
@@ -37,8 +37,8 @@ Studio all work unchanged. The full list is in [Supported radars](../devices.md)
 
 ```python
 import numpy as np
-import radarforge as orad
-from radarforge.devices import list_devices, open_recording
+import radarbench as orad
+from radarbench.devices import list_devices, open_recording
 
 for name, kind, description in list_devices():
     print(f"{name:20s} {kind:7s} {description[:60]}")
@@ -57,7 +57,7 @@ infineon-bgt60-fifo  raw     Infineon XENSIV BGT60 raw FIFO dump (.bin, uint16 o
 npy_maps             rd      Range-Doppler / range-angle(-Doppler) .npy map datasets (CAR
 nuscenes_radar       points  nuScenes radar point clouds (binary .pcd, Continental ARS 40
 omnipresense-ops     speed   OmniPreSense OPS241/242/243 serial output log (plain or JSON
-radarforge           raw     radarforge native recording (.orad.npz): any frame kind + exact
+radarbench           raw     radarbench native recording (.orad.npz): any frame kind + ex
 radarscenes          points  RadarScenes radar_data.h5 (4 sensors, per-scan detections wi
 raw-binary           raw     Generic flat binary ADC file (you describe the layout)
 rosbag2              points  ROS 2 bag (.db3 sqlite3 or .mcap): PointCloud2, radar_msgs R
@@ -99,7 +99,7 @@ Two details matter:
   measure speeds up to `λ/(4·PRI)` ≈ 43 m/s; faster targets fold. Because the
   two fold *differently*, the pair together pins down the true speed (like two
   clocks with different periods; see theory section 15).
-- **Sign convention.** AERIS-10 calls approaching speeds positive; RadarForge
+- **Sign convention.** AERIS-10 calls approaching speeds positive; RadarBench
   calls *receding* speeds positive. The adapter converts. Whether the real
   hardware's receiver mirrors the spectrum has not been confirmed on a real
   unit, so the adapter has a `doppler_sign` setting — check it with a target
@@ -111,9 +111,9 @@ a 16-point Hamming-windowed Doppler FFT per sub-frame, and the CFAR flag on
 the peak. Then `aeris10.build_stream` packs it into the exact USB bytes.
 
 ```python
-from radarforge import aeris10 as ae
+from radarbench import aeris10 as ae
 
-R_TRUE, V_TRUE = 920.0, 55.0          # m, m/s (RadarForge convention: + = moving away)
+R_TRUE, V_TRUE = 920.0, 55.0          # m, m/s (RadarBench convention: + = moving away)
 
 def fpga_frame(r, v, noise=2.0, seed=0):
     """One frame as the AERIS-10 FPGA would compute it for a target at range r, speed v."""
@@ -182,7 +182,7 @@ the pair unwraps it to within a hundredth of a m/s. The range reads 923 m,
 not 920 m: the FPGA keeps one value per 16 raw range samples, so each
 reported bin is 24 m wide (911–935 m here) and the adapter reports its centre.
 
-The `rd` map can also go through RadarForge's own CFAR, which is what Studio
+The `rd` map can also go through RadarBench's own CFAR, which is what Studio
 does to compare detectors on AERIS-10 data:
 
 ```python
@@ -224,7 +224,7 @@ The adapter turns the `.cfg` into a waveform: here 2 transmitters taking
 turns (TDM-MIMO) × 4 receivers = 8 virtual antennas.
 
 ```python
-from radarforge.devices import ti_mmwave as ti
+from radarbench.devices import ti_mmwave as ti
 
 CFG = """dfeDataOutputMode 1
 channelCfg 15 3 0
@@ -282,15 +282,15 @@ print(f"truth:     range {person.range:.3f} m, velocity {person.velocity:+.3f} m
 ```
 
 ```text
-t = 0.00 s: range 6.012 m, velocity +0.899 m/s, angle -10.0 deg
-t = 0.05 s: range 6.012 m, velocity +0.899 m/s, angle -10.1 deg
-t = 0.10 s: range 6.012 m, velocity +0.899 m/s, angle -10.1 deg
+t = 0.00 s: range 6.010 m, velocity +0.899 m/s, angle -10.0 deg
+t = 0.05 s: range 6.010 m, velocity +0.899 m/s, angle -10.1 deg
+t = 0.10 s: range 6.010 m, velocity +0.899 m/s, angle -10.1 deg
 truth:     range 6.000 m, velocity +0.900 m/s, angle -10.0 deg
 ```
 
 <!-- notebook-code
 # Picture it: the range-Doppler map of the last TI frame, detection circled
-from radarforge.plotting import plot_range_doppler
+from radarbench.plotting import plot_range_doppler
 import matplotlib.pyplot as plt
 plot_range_doppler(result); plt.show()
 -->
@@ -312,7 +312,7 @@ gives a complex signal whose frequency has a sign, so approaching and receding
 can be told apart; a single output gives speed only.
 
 ```python
-from radarforge.devices import cw_audio
+from radarbench.devices import cw_audio
 
 fs = 8000                                         # sound-card sample rate, Hz
 fc = cw_audio.carrier("hb100")
@@ -362,7 +362,7 @@ module's I and Q are the other way round; pass `doppler_sign=-1`.
 
 1. **Find the adapter** (`list_devices()`, [Supported radars](../devices.md)).
    If there is none, `raw-binary` reads any flat file once you describe the
-   sample type and axis order, and `radarforge.devices` explains how to write a
+   sample type and axis order, and `radarbench.devices` explains how to write a
    new adapter.
 2. **Describe the waveform exactly** — copy the numbers from the radar's
    configuration, not from memory.
@@ -371,7 +371,7 @@ module's I and Q are the other way round; pass `doppler_sign=-1`.
 4. **Then** compare processing chains on it in Studio
    ([tutorial 8](08_studio_plugin.md)). A recording has no truth, so Studio
    shows detection counts and timing for it, not errors — unless you save it
-   in RadarForge's own `.orad.npz` format with the truth included.
+   in RadarBench's own `.orad.npz` format with the truth included.
 
 **Next:** [Tutorial 8](08_studio_plugin.md) — write your own processing stage
 and A/B test it.

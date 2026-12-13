@@ -1,6 +1,6 @@
 # Where the numbers come from
 
-RadarForge's simulators use parameters taken from published measurements wherever
+RadarBench's simulators use parameters taken from published measurements wherever
 one was available. This page lists each source, what it is used for, and where
 the library uses it. Values are paraphrased; see the originals for details.
 The processing methods are textbook ones; the last sections list standard
@@ -97,16 +97,16 @@ and the project notes
 - Doppler mode: Vtune at DC, sync inhibited, 4410-sample blocks.
 - Ranging mode: ramp starts from rising sync edges; 2-pulse canceller; RTI plot.
 - SAR mode: 2-inch steps over an 8–10 ft rail, sync blanked while moving.
-- Used for: `radarforge.coffeecan` presets, reader and all three modes. The course
-  uses the range-migration algorithm for SAR; radarforge uses backprojection
-  (`radarforge.sar`), which forms the same image without its approximations.
+- Used for: `radarbench.coffeecan` presets, reader and all three modes. The course
+  uses the range-migration algorithm for SAR; radarbench uses backprojection
+  (`radarbench.sar`), which forms the same image without its approximations.
 - Default sweep 2402–2495 MHz (ranging/SAR) and 2495 MHz (Doppler mode), from
   the course's MATLAB processing scripts by Gregory L. Charvat (MIT OCW
   RES.LL-003, CC BY-NC-SA): `read_data_RTI.m` (ISM sweep 2402–2495 MHz, 20 ms
   ramp; its example recording used 2260–2590 MHz) and `read_data_doppler.m`
   (ISM carrier 2495 MHz with Vtune at 3.2 V; example 2590 MHz at +5 V;
   0.25 s blocks). Both scripts note that the recorded input "appears to be
-  inverted". RadarForge only reads these parameters; no code was copied.
+  inverted". RadarBench only reads these parameters; no code was copied.
   Every unit differs, so `f_start`/`f_stop` remain parameters.
 
 Also: Charvat's write-up of the original Lincoln Lab laptop radar,
@@ -117,7 +117,7 @@ audio, about 9 ft rail), and IEEE Spectrum's overview,
 ## Textbook processing methods
 
 These are the standard references for the methods the library implements and
-the tutorials explain. Every method in RadarForge is a generic, published one.
+the tutorials explain. Every method in RadarBench is a generic, published one.
 
 - **Radar signal processing in general** (range/Doppler FFTs, windows, MTI,
   CFAR, pulse compression, ambiguity function): M. A. Richards,
@@ -138,7 +138,7 @@ the tutorials explain. Every method in RadarForge is a generic, published one.
   tutorial 8.
 - **Albersheim's equation:** W. J. Albersheim, "A closed-form approximation to
   Robertson's detection characteristics", *Proc. IEEE* 69(7), 1981. Used in:
-  `budget.albersheim_snr_db`.
+  `budget.albersheim_snr_db`; compared against the exact result in `detection_theory`.
 - **MUSIC:** R. O. Schmidt, "Multiple emitter location and signal parameter
   estimation", *IEEE Trans. Antennas and Propagation* 34(3), 1986. Used in:
   `angle.music_spectrum`, tutorial 3.
@@ -169,21 +169,50 @@ the tutorials explain. Every method in RadarForge is a generic, published one.
   discrete Fourier transform", *Proc. IEEE* 66(1), 51–83, 1978. Used in:
   `processing.get_window`, `sar`.
 
+- **Array processing (angle finding):**
+  - H. L. Van Trees, *Optimum Array Processing*, Wiley, 2002. Used in: beamscan, MVDR and the Cramér–Rao bound in `angle`.
+  - A. J. Barabell, "Improving the resolution performance of eigenstructure-based direction-finding algorithms", *Proc. IEEE ICASSP*, 1983. Used in: `angle.root_music`.
+  - M. Haardt and J. A. Nossek, "Unitary ESPRIT: how to obtain increased estimation accuracy with a reduced computational burden", *IEEE Trans. Signal Processing* 43(5), 1995. Used in: `angle.unitary_esprit`.
+  - M. D. Zoltowski, M. Haardt and C. P. Mathews, "Closed-form 2-D angle estimation with rectangular arrays in element space or beamspace via unitary ESPRIT", *IEEE Trans. Signal Processing* 44(2), 1996. Used in: `angle.unitary_esprit_2d`.
+  - T. Yardibi, J. Li, P. Stoica, M. Xue and A. B. Baggeroer, "Source localization and sensing: a nonparametric iterative adaptive approach based on weighted least squares", *IEEE Trans. AES* 46(1), 2010. Used in: `angle.iaa_spectrum`.
+  - T.-J. Shan, M. Wax and T. Kailath, "On spatial smoothing for direction-of-arrival estimation of coherent signals", *IEEE Trans. ASSP* 33(4), 1985; and S. U. Pillai and B. H. Kwon, "Forward/backward spatial smoothing techniques for coherent signal identification", *IEEE Trans. ASSP* 37(1), 1989. Used in: `angle.spatial_smoothing`.
+  - P. Stoica and A. Nehorai, "MUSIC, maximum likelihood, and Cramér–Rao bound", *IEEE Trans. ASSP* 37(5), 1989, and "Performance study of conditional and unconditional direction-of-arrival estimation", *IEEE Trans. ASSP* 38(10), 1990. Used in: `angle.crb_angle_deg`.
+  - I. Ziskind and M. Wax, "Maximum likelihood localization of multiple sources by alternating projection", *IEEE Trans. ASSP* 36(10), 1988. Used in: `angle.ml_refine`.
+  - B. D. Carlson, "Covariance matrix estimation errors and diagonal loading in adaptive arrays", *IEEE Trans. AES* 24(4), 1988. Used in: `angle.diagonal_loading`.
+
 ## Devices used in the tutorials
 
 - **AERIS-10 / PLFM_RADAR** (open-source 10.5 GHz pulsed radar; USB packet
   format, staggered PRF): <https://github.com/NawfalMotii79/PLFM_RADAR>.
-  Used in: `radarforge.aeris10`, tutorial 7.
+  Used in: `radarbench.aeris10`, tutorial 7.
 - **TI mmWave** `.cfg` commands and DCA1000 raw data format: TI's mmWave SDK
-  user guide and DCA1000 documentation (links in `radarforge.devices.ti_mmwave`
+  user guide and DCA1000 documentation (links in `radarbench.devices.ti_mmwave`
   and [Supported radars](devices.md)). Used in: tutorial 7.
 - **HB100 CW Doppler module** datasheet (10.525 GHz carrier):
   <https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6360/HB100.pdf>.
-  Used in: `radarforge.devices.cw_audio`, tutorial 7.
+  Used in: `radarbench.devices.cw_audio`, tutorial 7.
+
+## Detection theory
+
+- J. I. Marcum, "A statistical theory of target detection by pulsed radar",
+  *IRE Trans. Information Theory* IT-6(2), 1960. Used in: `detection_theory` (steady target).
+- P. Swerling, "Probability of detection for fluctuating targets", *IRE Trans.
+  Information Theory* IT-6(2), 1960. Used in: Swerling cases 1–4.
+- J. V. DiFranco and W. L. Rubin, *Radar Detection*, Prentice-Hall, 1968. Used in:
+  closed forms for cases 1 and 4.
+- D. P. Meyer and H. A. Mayer, *Radar Target Detection*, Academic Press, 1973.
+  Used in: case 3 closed form.
+- D. A. Shnidman, "Binary integration for Swerling target fluctuations", *IEEE
+  Trans. AES* 34(3), 1998. Used in: `optimal_m` comparison.
+- D. A. Shnidman, "Determination of required SNR values", *IEEE Trans. AES*
+  38(3), 2002. Used in: `shnidman_snr_db`.
+- M. A. Richards, *Fundamentals of Radar Signal Processing*, 2nd ed., ch. 6, and
+  M. I. Skolnik, *Introduction to Radar Systems*, 3rd ed., ch. 2: fluctuating
+  targets, integration, detectability factor and fluctuation loss.
 
 ## Synthetic aperture radar
 
-Cited in the [SAR guide](sar.md), tutorial 9 and the `radarforge.sar` docstrings.
+Cited in the [SAR guide](sar.md), tutorial 9 and the `radarbench.sar` docstrings.
 
 - M. Soumekh, *Synthetic Aperture Radar Signal Processing with MATLAB
   Algorithms*, Wiley, 1999. Backprojection and the wavenumber (omega-k)
@@ -209,7 +238,7 @@ Cited in the [SAR guide](sar.md), tutorial 9 and the `radarforge.sar` docstrings
 - G. L. Charvat, *Build a Small Radar System Capable of Sensing Range, Doppler,
   and Synthetic Aperture Radar Imaging*, MIT OpenCourseWare RES.LL-003, 2011
   (CC BY-NC-SA); see [MIT coffee-can radar](#mit-coffee-can-radar) above. Its
-  example recordings are not bundled with RadarForge.
+  example recordings are not bundled with RadarBench.
 
 ## Multi-target tracking
 
@@ -238,7 +267,7 @@ Used in: `tracking.Tracker` / `TrackScorer`, the [tracking guide](tracking.md).
 
 ## Performance / algorithms
 
-Used in: `radarforge.accel` and the [performance guide](performance.md). The
+Used in: `radarbench.accel` and the [performance guide](performance.md). The
 optional backends give results identical to the pure-NumPy code.
 
 - C. A. R. Hoare, "Algorithm 65: Find", *Communications of the ACM* 4(7),
@@ -254,3 +283,49 @@ optional backends give results identical to the pure-NumPy code.
   NumPy-compatible library for NVIDIA GPU calculations", *LearningSys workshop,
   NIPS* 2017. The optional GPU backend.
 
+
+## Radar waveforms and pulse compression
+
+Used in: `radarbench.waveforms.codes`, `NLFMPulse`, `SteppedFrequency`, `PMCW`,
+and the [waveforms guide](waveforms.md). Every code is recomputed by
+`tests/test_waveforms_v2.py` against the property quoted from these sources.
+
+- N. Levanon and E. Mozeson, *Radar Signals*, Wiley, 2004: matched filter,
+  ambiguity function and its volume/symmetry properties, LFM range-Doppler
+  coupling, stepped-frequency trains, phase codes (Barker, minimum peak sidelobe,
+  Frank, P1-P4, Chu) and mismatched filters.
+- M. A. Richards, *Fundamentals of Radar Signal Processing*, 2nd ed.,
+  McGraw-Hill, 2014: pulse compression, LFM and phase codes, stepped frequency,
+  NLFM by stationary phase, range sidelobes and windows.
+- M. I. Skolnik, *Introduction to Radar Systems*, 3rd ed., McGraw-Hill, 2001:
+  pulse compression, Barker codes, sidelobe reduction.
+- R. H. Barker, "Group synchronizing of binary digital systems", in
+  *Communication Theory*, Butterworth, 1953 (Barker codes).
+- R. L. Frank, "Polyphase codes with good nonperiodic correlation properties",
+  *IEEE Trans. Information Theory* 9(1), 43-45, 1963.
+- B. L. Lewis and F. F. Kretschmer, "A new class of polyphase pulse compression
+  codes and techniques", *IEEE Trans. AES* 17(3), 364-372, 1981 (P1, P2); and
+  "Linear frequency modulation derived polyphase pulse compression codes",
+  *IEEE Trans. AES* 18(5), 637-641, 1982 (P3, P4).
+- D. C. Chu, "Polyphase codes with good periodic correlation properties",
+  *IEEE Trans. Information Theory* 18(4), 531-532, 1972; R. L. Frank and S. A.
+  Zadoff, *IRE Trans. Information Theory* 8(6), 381-382, 1962 (Zadoff-Chu).
+- A. N. Leukhin and E. N. Potekhin, "Binary sequences with minimum peak sidelobe
+  level up to length 68", arXiv:1212.4930, 2012 (the MPS table used here), extending
+  G. E. Coxson and J. Russo, "Efficient exhaustive search for optimal-peak-sidelobe
+  binary codes", *IEEE Trans. AES* 41(1), 2005, and C. J. Nunn and G. E. Coxson,
+  "Best-known autocorrelation peak sidelobe levels for binary codes of length 71
+  to 105", *IEEE Trans. AES* 44(1), 2008.
+- S. W. Golomb, *Shift Register Sequences*, Holden-Day, 1967 (m-sequences and
+  their two-valued periodic autocorrelation).
+- E. N. Fowle, "The design of FM pulse compression signals", *IEEE Trans.
+  Information Theory* 10(1), 61-67, 1964 (stationary-phase NLFM design; our
+  iterative spectral correction is a refinement of it).
+- M. H. Ackroyd and F. Ghani, "Optimum mismatched filters for sidelobe
+  suppression", *IEEE Trans. AES* 9(2), 214-218, 1973 (least-squares mismatched
+  filter).
+- D. R. Wehner, *High-Resolution Radar*, 2nd ed., Artech House, 1995 (stepped
+  frequency: synthetic range profile, range ambiguity, range-Doppler coupling).
+- A. Bourdoux, U. Ahmad, D. Guermandi, S. Brebels, A. Dewilde and W. Van Thillo,
+  "PMCW waveform and MIMO technique for a 79 GHz CMOS automotive radar", *IEEE
+  Radar Conference*, 2016 (PMCW with outer Hadamard code-division MIMO).

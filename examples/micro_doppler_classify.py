@@ -7,10 +7,9 @@ for training it on your own labelled recordings.
 Run:  python examples/micro_doppler_classify.py
 """
 
-import numpy as np
 
-import radarforge as orad
-from radarforge import microdoppler as md
+import radarbench as orad
+from radarbench import microdoppler as md
 
 # A 24 GHz CW motion sensor. Sampling at 40 kHz covers +/-125 m/s, enough for
 # most rotor blade tips (~50-240 m/s); 512-sample windows give ~1 m/s bins.
@@ -45,7 +44,7 @@ clf.save("micro_doppler_classifier.npz")
 
 try:
     import matplotlib.pyplot as plt
-    from radarforge.plotting import plot_spectrogram
+    from radarbench.plotting import plot_spectrogram
 
     fig, axes = plt.subplots(2, 2, figsize=(13, 7))
     zoom = [(-80, 80), (-5, 25), (-10, 10), (0, 30)]  # each class on a readable scale

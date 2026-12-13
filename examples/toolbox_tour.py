@@ -5,7 +5,7 @@ Run:  python examples/toolbox_tour.py
 
 import numpy as np
 
-import radarforge as orad
+import radarbench as orad
 
 print(f"{len(orad.functions())} top-level functions and classes, e.g.:")
 print("  ", ", ".join(orad.functions()[:12]), "...\n")

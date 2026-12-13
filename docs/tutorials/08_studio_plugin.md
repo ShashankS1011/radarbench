@@ -1,16 +1,16 @@
 # Tutorial 8: writing a Studio plug-in to test a new algorithm
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/08_studio_plugin.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb)
 
 **What you will learn:** how to turn an idea for a better processing stage
 into a small Python file (a *plug-in*); how to score it against the stock
 stage on the same data, objectively, with numbers for detection, false alarms,
-range **and velocity** error; and how to look at the result in RadarForge
+range **and velocity** error; and how to look at the result in RadarBench
 Studio.
 
 **Before this:** [Tutorial 2](02_range_doppler_cfar.md) (CFAR and masking).
 
-![RadarForge Studio comparing two CFAR detectors](../img/studio_ab.png)
+![RadarBench Studio comparing two CFAR detectors](../img/studio_ab.png)
 
 ---
 
@@ -27,7 +27,7 @@ You think you have improved a stage — say, the CFAR detector. How do you
    range error, velocity error (Doppler vs truth), angle error, time per frame;
 4. **many frames**, because one frame can be luck.
 
-`radarforge.bench` does exactly this, and Studio is a window around it.
+`radarbench.bench` does exactly this, and Studio is a window around it.
 
 ## 2. The problem we will attack
 
@@ -37,8 +37,8 @@ pairs:
 
 ```python
 import numpy as np
-import radarforge as orad
-from radarforge import bench, registry
+import radarbench as orad
+from radarbench import bench, registry
 
 scene = bench.SCENARIOS["crowded_street_77ghz"]
 print(scene.description)
@@ -71,15 +71,15 @@ there; and it does not help when interferers sit on both sides.
 ### The plug-in
 
 A plug-in is an ordinary Python file. Save the next block as `so_cfar.py` (in
-`~/.radarforge/plugins`, or anywhere and load it with **Open plugin...** in
+`~/.radarbench/plugins`, or anywhere and load it with **Open plugin...** in
 Studio). Running the block here registers the stage just the same.
 
 ```python
-# so_cfar.py -- smallest-of CFAR along range (a RadarForge Studio plug-in)
+# so_cfar.py -- smallest-of CFAR along range (a RadarBench Studio plug-in)
 import numpy as np
 
-from radarforge.cfar import CFARResult, cfar_1d
-from radarforge.registry import register
+from radarbench.cfar import CFARResult, cfar_1d
+from radarbench.registry import register
 
 
 @register("cfar", "so_range", replace=True,
@@ -132,10 +132,10 @@ metric                                             A           B  better
 ------------------------------------------------------------------------
 Pd (fraction of targets found)                 0.818       1.000  B
 false alarms / frame                            0.12        0.12  
-range RMSE (m)                                 0.014       0.016  A
+range RMSE (m)                                 0.003       0.005  A
 velocity RMSE, Doppler vs truth (m/s)          0.004       0.008  A
 angle RMSE (deg)                                0.12        0.21  A
-time / frame (ms)                               31.2        45.1  A
+time / frame (ms)                               27.4        41.0  A
   Pd pedestrian A                               1.00        1.00  
   Pd pedestrian B                               1.00        1.00  
   Pd car A                                      1.00        1.00  
@@ -159,8 +159,10 @@ How to read it:
   regression: the RMSE averages only over targets that were *found*, and B
   now includes the two weak, masked targets whose estimates are naturally a bit
   noisier. Always read errors together with Pd.
-- Time per frame varies from run to run with whatever else the computer is
-  doing; the table only marks a winner on a > 20 % difference.
+- **Time per frame depends on your machine.** It changes with the computer
+  and with whatever else it is doing, so your `time / frame` row (and its
+  `better` mark) will not match the numbers printed here, which come from one
+  run on one machine. The table only marks a winner on a > 20 % difference.
 
 <!-- notebook-code
 # Picture it: which targets each chain found (fraction of frames)
@@ -188,7 +190,7 @@ print(f"B velocity RMSE {b['velocity_rmse'] * 100:.1f} cm/s = "
 ```
 
 ```text
-B velocity RMSE 0.8 cm/s = 0.03 of a Doppler bin; range RMSE 1.6 cm = 0.08 of a range bin
+B velocity RMSE 0.8 cm/s = 0.03 of a Doppler bin; range RMSE 0.5 cm = 0.02 of a range bin
 ```
 
 ### Is it really better? Test where it should be weak
@@ -208,22 +210,24 @@ metric                                            OS          SO  better
 ------------------------------------------------------------------------
 Pd (fraction of targets found)                 1.000       1.000  
 false alarms / frame                            0.12        0.12  
-range RMSE (m)                                 0.016       0.016  
+range RMSE (m)                                 0.005       0.005  
 velocity RMSE, Doppler vs truth (m/s)          0.008       0.008  
 angle RMSE (deg)                                0.21        0.21  
-time / frame (ms)                              177.6        52.3  SO
+time / frame (ms)                              114.5        44.2  SO
 
 metric                                             A           B  better
 ------------------------------------------------------------------------
 Pd (fraction of targets found)                 1.000       1.000  
 false alarms / frame                            0.00        0.25  A
-range RMSE (m)                                 0.008       0.008  
+range RMSE (m)                                 0.003       0.003  
 velocity RMSE, Doppler vs truth (m/s)          0.004       0.004  
 angle RMSE (deg)                                0.10        0.10  
-time / frame (ms)                               40.6        52.8  A
+time / frame (ms)                               22.8        32.2  A
 ```
 
-On the crowded street SO matches OS, at a fraction of OS's time per frame.
+On the crowded street SO matches OS and is quicker: OS has to sort every
+training window, while SO only averages two halves of it. (The times are
+machine-dependent, as above; the ratio is what carries over.)
 On the plain street, where CA already finds everything, SO **adds false
 alarms** (0.25 per frame against none). They are isolated noise cells far from
 any target, so this is *not* SO's textbook weakness (that is clutter edges and
@@ -255,8 +259,8 @@ and you would score it the same way.
 ## 5. See it in Studio
 
 ```bash
-pip install "radarforge[studio]"
-radarforge-studio --scenario crowded_street_77ghz --plugin so_cfar.py --b cfar=so_range
+pip install "radarbench[studio]"
+radarbench-studio --scenario crowded_street_77ghz --plugin so_cfar.py --b cfar=so_range
 ```
 
 Click **Run A vs B**. The **CFAR cut** view shows the power along velocity at
@@ -268,7 +272,7 @@ page is the same comparison with the trimmed-mean CFAR from
 No window (for scripts or CI):
 
 ```bash
-radarforge-studio --batch --scenario crowded_street_77ghz --plugin so_cfar.py --b cfar=so_range
+radarbench-studio --batch --scenario crowded_street_77ghz --plugin so_cfar.py --b cfar=so_range
 ```
 
 Edit the file and press **Reload**: the new version replaces the old one

@@ -1,13 +1,13 @@
 # Tutorial 1: your first radar frame
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/01_first_frame.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/01_first_frame.ipynb)
 
 **What you will learn:** how a radar measures distance and speed, from the
 physics up; how to simulate one frame of raw data from a 77 GHz car radar; how
 to turn it into a range-Doppler map with two FFTs; and how to check the answer
 against the truth, for **range and velocity**.
 
-**What you need:** Python 3.10+ and RadarForge (`pip install radarforge`,
+**What you need:** Python 3.10+ and RadarBench (`pip install radarbench`,
 or `pip install -e .` in a source checkout), which brings NumPy with it.
 No radar background. Each code
 block below follows on from the one before, so run them in order (in one
@@ -76,7 +76,7 @@ With `M` chirps it resolves `Δv = λ / (2 M T_c)`, and it can only tell speeds
 apart up to `±λ / (4 T_c)`: beyond that the phase step passes half a circle
 and is mistaken for a smaller step the other way ("aliasing").
 
-**Conventions in RadarForge:** positive velocity means the object is moving
+**Conventions in RadarBench:** positive velocity means the object is moving
 **away** from the radar. The coordinate frame is right-handed: `x` to the
 right, `y` straight out of the radar (boresight), `z` up.
 
@@ -86,7 +86,7 @@ right, `y` straight out of the radar (boresight), `z` up.
 
 ```python
 import numpy as np
-import radarforge as orad   # RadarForge's Python package
+import radarbench as orad   # RadarBench's Python package
 
 radar = orad.FMCW(
     fc=77e9,              # frequency at the first ADC sample of each chirp, Hz
@@ -238,14 +238,24 @@ assert abs(velocity_error) < 0.25 * radar.velocity_resolution   # Doppler vs tru
 ```
 
 ```text
-detected: range 20.017 m, velocity 3.002 m/s, SNR 35.4 dB
+detected: range 20.009 m, velocity 3.002 m/s, SNR 35.4 dB
 truth:    range 20.010 m, velocity 3.000 m/s
-error:    range +0.7 cm, velocity +0.20 cm/s
+error:    range -0.1 cm, velocity +0.20 cm/s
 ```
 
-The range error is less than a centimetre (bins are 19.5 cm) and the velocity
+The range error is about a millimetre (bins are 19.5 cm) and the velocity
 error is 2 mm/s (bins are 30 cm/s). Interpolating between bins is what makes
 the estimate so much finer than the bin size, as long as the SNR is high.
+
+That millimetre needs one more piece of physics. A moving target's echo is
+also shifted in frequency by its Doppler shift `f_D = 2v/λ` (about 1.5 kHz
+here), and the range FFT cannot tell that shift from extra delay: the beat
+tone sits at `S·τ + f_D`. Read as range, the extra `f_D` is
+`f_D·c/(2S) = v·f_c/S = 3 m/s × 77.4 GHz / (30 MHz/µs) ≈ 7.7 mm` too far
+(`S` is the chirp slope, `f_c` the centre of the sampled sweep). This is
+called *range-Doppler coupling*. The pipeline already knows `v` from the
+Doppler FFT, so it subtracts the 7.7 mm. Without that correction this frame
+would show a range error of +0.7 cm.
 
 The library has a helper that matches detections to truth and tabulates the
 errors. It always reports velocity next to range:
@@ -256,7 +266,7 @@ print(orad.report([orad.match_detections(result.detections, [truth])]))
 
 ```text
 target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-pedestrian      1.00       0.01m      0.01m    0.00m/s  0.00    0.00°
+pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.00°
 ```
 
 ---
@@ -264,7 +274,7 @@ pedestrian      1.00       0.01m      0.01m    0.00m/s  0.00    0.00°
 ## 6. One subtle point: which frequency sets the velocity?
 
 The velocity formula `v = f_D · λ / 2` needs a wavelength, but a chirp has no
-single frequency: it sweeps 768 MHz while the ADC samples. RadarForge uses the
+single frequency: it sweeps 768 MHz while the ADC samples. RadarBench uses the
 **centre of the sampled sweep** (`radar.centre_frequency`), not the start `fc`.
 The reason (derived in [theory, section 19](../theory.md#19-which-frequency-sets-the-velocity-in-fmcw)):
 the phase step between chirps is `4π·v·T_c·f/c` at *every* frequency `f`

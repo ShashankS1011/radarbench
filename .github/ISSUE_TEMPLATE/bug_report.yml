@@ -20,6 +20,6 @@ body:
     id: version
     attributes:
       label: Versions
-      description: Output of  python -c "import sys, radarforge; print(sys.version, radarforge.__version__)"  and your OS.
+      description: Output of  python -c "import sys, radarbench; print(sys.version, radarbench.__version__)"  and your OS.
     validations:
       required: true

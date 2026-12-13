@@ -22,10 +22,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from radarforge import bench, cfar
-from radarforge.detection import Detection
-from radarforge.pipeline import PipelineSettings, RadarPipeline
-from radarforge.simulate import Target, simulate_frame
+from radarbench import bench, cfar
+from radarbench.detection import Detection
+from radarbench.pipeline import PipelineSettings, RadarPipeline
+from radarbench.simulate import Target, simulate_frame
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -323,7 +323,7 @@ def _cc_ranging_wav(path, targets, fs=44100, dur=6.0, f0=2.402e9, f1=2.495e9, T=
 
 @pytest.mark.parametrize("sync_left", [True, False])
 def test_cc_ranging_range_and_range_rate_vs_truth(tmp_path, sync_left):
-    cc = pytest.importorskip("radarforge.coffeecan")
+    cc = pytest.importorskip("radarbench.coffeecan")
     p = tmp_path / "walk.wav"
     _cc_ranging_wav(p, [(15.0, 2.0, 1.0), (9.0, 0, 0.5), (30.0, 0, 0.5), (41.0, 0, 0.4)], sync_left=sync_left, seed=31)
     with warnings.catch_warnings():
@@ -337,7 +337,7 @@ def test_cc_ranging_range_and_range_rate_vs_truth(tmp_path, sync_left):
 
 
 def test_cc1_triangle_doppler_with_a_single_wall(tmp_path):
-    cc = pytest.importorskip("radarforge.coffeecan")
+    cc = pytest.importorskip("radarbench.coffeecan")
     p = tmp_path / "walk1.wav"
     _cc_ranging_wav(p, [(15.0, 2.0, 1.0), (30.0, 0, 0.5)], seed=32)   # perfectly symmetric triangle
     with warnings.catch_warnings():
@@ -348,7 +348,7 @@ def test_cc1_triangle_doppler_with_a_single_wall(tmp_path):
 
 
 def test_cc_doppler_speed_vs_truth(tmp_path):
-    cc = pytest.importorskip("radarforge.coffeecan")
+    cc = pytest.importorskip("radarbench.coffeecan")
     import wave
     fs, vel, fc = 48000, 23.4, 2.495e9
     t = np.arange(3 * fs) / fs

@@ -9,9 +9,9 @@ import math
 import numpy as np
 import pytest
 
-import radarforge as orad
-from radarforge.detection import Detection
-from radarforge.tracking import (IMM, AlphaBetaFilter, ConstantTurn, ConstantVelocity, Tracker, TrackScorer,
+import radarbench as orad
+from radarbench.detection import Detection
+from radarbench.tracking import (IMM, AlphaBetaFilter, ConstantTurn, ConstantVelocity, Tracker, TrackScorer,
                               TruthPoint, chi2_cdf, chi2_interval, chi2_ppf, gate_volume, gospa, nees, ospa)
 
 DT = 0.1
@@ -90,7 +90,6 @@ def test_m_of_n_confirmation_time_unique_ids_and_quality():
     tgt = orad.CartesianTarget(x=-10, y=50, vx=3, vy=-1)
     seen = []
     for k in range(6):
-        s = tgt.at(k * DT)
         out = trk.update([det_of(*_xy(tgt, k * DT))], k * DT)
         seen.append(len(out))
     # 3 hits needed: confirmed on the 3rd frame, i.e. (M - 1) * dt after birth

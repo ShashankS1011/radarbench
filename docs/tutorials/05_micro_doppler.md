@@ -1,6 +1,6 @@
 # Tutorial 5: micro-Doppler — telling a drone from a bird
 
-[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/05_micro_doppler.ipynb)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/05_micro_doppler.ipynb)
 
 **What you will learn:** why moving *parts* (rotor blades, wings, legs) spread
 an object's Doppler into a characteristic pattern; how a **spectrogram** shows
@@ -54,8 +54,8 @@ events in time.
 
 ```python
 import numpy as np
-import radarforge as orad
-from radarforge import microdoppler as md
+import radarbench as orad
+from radarbench import microdoppler as md
 
 radar = orad.CWDoppler(fc=24.125e9, sample_rate=40e3, n_samples=4096)
 print(f"wavelength {radar.wavelength * 1e3:.1f} mm, unambiguous velocity +/-{radar.max_velocity:.0f} m/s")
@@ -79,7 +79,7 @@ spectrogram: 618 time steps x 512 velocity bins of 0.49 m/s
 <!-- notebook-code
 # Picture it: velocity against time. The body is the bright line near +4 m/s,
 # the rotor blades fill the band out to about +/-52 m/s around it.
-from radarforge.plotting import plot_spectrogram
+from radarbench.plotting import plot_spectrogram
 import matplotlib.pyplot as plt
 plot_spectrogram(spec, title="DJI Phantom 4 model, 24 GHz CW"); plt.show()
 -->
@@ -216,7 +216,7 @@ vehicle        0       0       0      12
 shows where the mistakes are: 4 of the 12 test drones were called a person or
 a vehicle, which is the dangerous direction for a drone detector. Real accuracy has to be measured
 on real labelled recordings: tutorial 7 shows how to read them, and
-`radarforge.datasets.FeatureSet` collects labelled features from them for
+`radarbench.datasets.FeatureSet` collects labelled features from them for
 training.
 
 ## What you did
