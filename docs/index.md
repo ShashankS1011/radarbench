@@ -1,0 +1,63 @@
+# RadarForge
+
+**OpenCV for radar.** RadarForge is an open-source radar signal-processing
+toolkit in pure Python and NumPy: small, tested building blocks for every
+step from raw ADC samples to tracked objects, readers for real radars, and a
+desktop app (Studio) for testing whether a new algorithm is really better.
+
+Everything here is explained from first principles. You do not need a radar
+background: the tutorials start from "a radio wave travels at the speed of
+light" and build up.
+
+```python
+import radarforge as orad      # RadarForge's Python package
+
+radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                  sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
+person = orad.Target(range=12, velocity=1.4, angle_deg=-10, snr_db=0)
+result = orad.RadarPipeline(radar).process(orad.simulate_frame(radar, [person], rng=0))
+d = result.detections[0]
+print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_deg:+.1f} deg")
+# range 12.01 m, velocity +1.40 m/s, angle -10.0 deg   (truth: 12 m, +1.4 m/s, -10 deg)
+```
+
+## Where to start
+
+| If you want to ... | Go to |
+|---|---|
+| understand how a radar measures distance and speed | [Tutorial 1: your first radar frame](tutorials/01_first_frame.md) |
+| detect targets automatically in noise and clutter | [Tutorial 2: range-Doppler and CFAR](tutorials/02_range_doppler_cfar.md) |
+| find directions and build 3-D point clouds | [Tutorial 3: angle finding and point clouds](tutorials/03_angle_point_clouds.md) |
+| follow objects over time | [Tutorial 4: tracking](tutorials/04_tracking.md) and the [tracking guide](tracking.md) |
+| tell a drone from a bird | [Tutorial 5: micro-Doppler classification](tutorials/05_micro_doppler.md) |
+| use a radar you can build yourself | [Tutorial 6: the MIT coffee-can radar](tutorials/06_coffee_can.md) and the [coffee-can guide](coffeecan.md) |
+| load data from your own radar | [Tutorial 7: reading a real recording](tutorials/07_real_recordings.md) and [supported radars](devices.md) |
+| test a new algorithm against the stock one | [Tutorial 8: writing a Studio plug-in](tutorials/08_studio_plugin.md) and the [Studio guide](studio.md) |
+| make sharp images by moving the radar (SAR: backprojection, omega-k, moving targets, autofocus) | [Tutorial 9: SAR](tutorials/09_sar.md) and the [SAR guide (from first principles)](sar.md) |
+| see the maths behind a function | [Theory notes](theory.md) |
+| make processing faster | [Performance](performance.md): optional Numba/CuPy backends, identical results |
+| know where a number comes from | [References](references.md) |
+
+Each tutorial is runnable: copy its code blocks into one Python session in
+order. Every one of them checks its results against the simulated truth —
+**velocity as well as range** — and the test suite runs them all.
+
+![RadarForge Studio comparing two CFAR detectors on the same frames](img/studio_ab.png)
+
+## Conventions used everywhere
+
+- Positive radial velocity means the object is moving **away** from the radar.
+- Right-handed frame: `x` to the right, `y` straight out of the radar
+  (boresight), `z` up. Azimuth is measured from boresight, elevation upwards.
+- For FMCW radars, `fc` is the frequency at the first ADC sample; velocity and
+  angle use the wavelength at the centre of the sampled sweep
+  ([why](theory.md#19-which-frequency-sets-the-velocity-in-fmcw)).
+
+## Honest status
+
+- All results in these pages come from simulation, from published
+  measurements ([references](references.md)), or from files built byte for
+  byte from vendor documentation.
+- No device adapter has been checked against a real device's recording yet.
+  Always check a new radar on a known target first ([Tutorial 7](tutorials/07_real_recordings.md)).
+- RadarForge is MIT-licensed. Install it with `pip install radarforge` and import it as `radarforge`.

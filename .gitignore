@@ -1,0 +1,59 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Build / packaging output
+*.egg-info/
+build/
+dist/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Docs site output (mkdocs build)
+site/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated plots and screenshots (images the docs need live in docs/img/ and are kept)
+*.png
+!docs/img/**/*.png
+
+# Internal team coordination notes: never published
+.team/
+
+# Radar recordings and data files: never commit captured data. Some public
+# recordings (e.g. MIT coffee-can WAVs, CC BY-NC-SA) cannot be redistributed under MIT.
+# Tests generate their data synthetically. If a small fixture is ever needed, add a
+# !-exception for that one file, e.g.  !tests/data/tiny_fixture.h5
+# Bracket patterns match any letter case (git is case-sensitive on Linux; recorders
+# often write .WAV / .TIF in capitals).
+*.[wW][aA][vV]
+*.[mM][aA][tT]
+*.[tT][iI][fF]
+*.[tT][iI][fF][fF]
+*.[hH]5
+*.[hH][dD][fF]5
+*.[nN][pP][zZ]
+*.[nN][pP][yY]
+*.[bB][iI][nN]
+*.[dD][bB]3
+*.[mM][cC][aA][pP]
+*.sigmf-data
+# Third-party reference images and MATLAB scripts (e.g. MIT coffee-can final_image.jpg,
+# dbv.m, read_data_RTI.m) are not ours to relicense. The repo has no .m files of its own.
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[mM]
+!docs/img/**/*.jpg
+!docs/img/**/*.jpeg

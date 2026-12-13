@@ -1,0 +1,298 @@
+# Tutorial 2: range-Doppler maps and CFAR detection, from first principles
+
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarforge/blob/main/notebooks/02_range_doppler_cfar.ipynb)
+
+**What you will learn:** what radar noise looks like statistically; why a
+fixed detection threshold fails; how a **CFAR** detector (Constant False Alarm
+Rate) sets its threshold from the noise around each cell; how to remove echoes
+from things that do not move; and why a strong target can hide a weak one
+next to it. Every target found is checked against the truth for **range and
+velocity**.
+
+**Before this:** [Tutorial 1](01_first_frame.md) (range and Doppler FFTs).
+
+---
+
+## 1. The detection problem
+
+After the two FFTs, the range-Doppler map holds one power value per
+(velocity, range) cell: 128 × 256 = 32 768 cells. A handful contain an echo;
+the rest contain only receiver noise. The detector must say "target" or "no
+target" for every cell. It can make two kinds of mistake:
+
+- a **miss** — a real target below the threshold;
+- a **false alarm** — noise above the threshold.
+
+Lowering the threshold trades misses for false alarms. Radar engineers fix the
+false-alarm probability `Pfa` (say one in a million cells) and then detect as
+much as possible. To do that, you need to know how noise behaves.
+
+## 2. What noise power looks like
+
+Receiver noise is random in amplitude and phase: each complex sample is
+Gaussian in its real and imaginary parts. The *power* `|x|²` of such a sample
+follows an **exponential distribution**: if its average is `m`, the chance
+that one noise cell exceeds `a·m` is
+
+```
+P(noise > a·m) = exp(−a)
+```
+
+Let's check that on simulated noise (no targets at all):
+
+```python
+import numpy as np
+import radarforge as orad
+from radarforge import cfar
+
+radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                  sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=4)
+
+noise_only = orad.simulate_frame(radar, [], rng=1)
+rd = orad.range_doppler(noise_only, radar, static_clutter_removal=False)
+p1 = np.abs(rd[0]) ** 2                     # power in one receiver's map
+m = p1.mean()
+for a in (1, 3, 6):
+    print(f"P(power > {a} x mean): measured {np.mean(p1 > a * m):.4f}, exp(-{a}) = {np.exp(-a):.4f}")
+```
+
+```text
+P(power > 1 x mean): measured 0.3645, exp(-1) = 0.3679
+P(power > 3 x mean): measured 0.0503, exp(-3) = 0.0498
+P(power > 6 x mean): measured 0.0024, exp(-6) = 0.0025
+```
+
+So if we knew the mean noise `m` exactly, the threshold for `Pfa = 10⁻⁶` would
+be `a·m` with `a = −ln(10⁻⁶) = 13.8`.
+
+**Why not just measure `m` once and use a fixed threshold?** Because the noise
+floor is not the same everywhere. Clutter (rain, ground, sea), leakage close
+to the radar and the sidelobes of strong targets all raise the local floor. A
+fixed threshold that is right in a quiet area makes a burst of false alarms in
+a noisy one, and one set for the noisy area misses weak targets elsewhere.
+
+## 3. Cell-averaging CFAR
+
+CFAR estimates the noise **locally**, separately for each "cell under test":
+
+```
+ [train train train] [guard] [CELL] [guard] [train train train]
+```
+
+- **Training cells** around the cell are averaged to estimate the local mean
+  noise `s`.
+- **Guard cells** right next to it are skipped, because a target's own energy
+  spreads into its neighbours and would inflate the estimate.
+- The cell is a detection if `power > α·s`.
+
+Because `s` is an average of only `N` noisy cells, it is itself random, so the
+factor `α` has to be a bit larger than 13.8 to keep the same false-alarm rate.
+For exponential noise the exact answer is (theory notes, section 6)
+
+```
+Pfa = (1 + α/N)^(−N)      →      α = N · (Pfa^(−1/N) − 1)
+```
+
+When several receivers are added together (here 4) the noise follows a Gamma
+distribution instead and the library solves the equivalent equation
+numerically; you just tell it `n_integrated`.
+
+```python
+N = 16
+print(f"alpha for N={N}, Pfa=1e-3: formula {N * (1e-3 ** (-1 / N) - 1):.3f}, "
+      f"library {cfar.alpha_ca(N, 1e-3):.3f}")
+
+# The promise of CFAR: the false-alarm rate is what you asked for.
+rng = np.random.default_rng(0)
+false_alarms = cells = 0
+for _ in range(20):
+    rd = orad.range_doppler(orad.simulate_frame(radar, [], rng=rng), radar, static_clutter_removal=False)
+    hits = orad.ca_cfar_2d(orad.noncoherent_power(rd), pfa=1e-3, n_integrated=radar.n_rx)
+    false_alarms += hits.mask.sum()
+    cells += hits.mask.size
+print(f"asked for Pfa = 1e-3, measured {false_alarms / cells:.2e} over {cells} noise cells")
+```
+
+```text
+alpha for N=16, Pfa=1e-3: formula 8.639, library 8.639
+asked for Pfa = 1e-3, measured 1.13e-03 over 655360 noise cells
+```
+
+The measured rate is close to the requested one (a little higher because the
+Hann window makes neighbouring FFT bins slightly correlated, which the formula
+assumes they are not).
+
+## 4. A scene: cyclist, car, child and a wall
+
+```python
+targets = [
+    orad.Target(range=12, velocity=-4.0, snr_db=-10, label="cyclist"),   # approaching
+    orad.Target(range=25, velocity=6.0, snr_db=-5, label="car"),
+    orad.Target(range=26, velocity=6.6, snr_db=-26, label="child"),      # weak, right next to the car
+    orad.Target(range=35, velocity=0.0, snr_db=15, label="wall"),        # strong, does not move
+]
+raw = orad.simulate_frame(radar, targets, rng=2)
+truth = [t.at(radar.dwell_time / 2) for t in targets]   # states at mid-frame
+movers = [t for t in truth if t.velocity != 0]
+```
+
+### Step 1: remove what does not move
+
+The wall reflects the same echo in every chirp. Subtracting the average chirp
+removes everything that is identical from chirp to chirp — a notch at zero
+velocity. (The library subtracts a *window-weighted* average, so a moving
+target leaves no ghost at v = 0; see theory section 5.) The price: anything
+truly at zero radial velocity disappears too, such as a person crossing
+exactly sideways.
+
+```python
+def detect(raw, clutter_removal, cfar_fn):
+    rd = orad.range_doppler(raw, radar, static_clutter_removal=clutter_removal)
+    power = orad.noncoherent_power(rd)
+    hits = cfar_fn(power, pfa=1e-6, n_integrated=radar.n_rx)
+    peaks = orad.local_maxima(power, hits.mask)    # one cell per target, not a blob
+    return orad.extract_detections(rd, power, peaks, hits.noise, radar,
+                                   radar.range_axis(), radar.velocity_axis())
+
+for removal in (False, True):
+    dets = detect(raw, removal, orad.ca_cfar_2d)
+    print(f"clutter removal {removal!s:5}: {len(dets)} detections at",
+          sorted((round(d.range, 1), round(d.velocity, 1)) for d in dets))
+```
+
+```text
+clutter removal False: 3 detections at [(12.0, -4.0), (25.0, 6.0), (35.0, -0.0)]
+clutter removal True : 2 detections at [(12.0, -4.0), (25.0, 6.0)]
+```
+
+Without clutter removal the wall is detected as a target at 0 m/s. With it,
+the wall is gone. But the child at 26 m is missing either way.
+
+### Step 2: why the child is missed — masking
+
+The child is only 1 m and 0.6 m/s from the car, and 21 dB weaker. The car sits
+in the child's *training cells*, so the noise estimate `s` (an average) is
+dragged far above the real noise, and the threshold with it. This is called
+**masking**.
+
+```python
+rd = orad.range_doppler(raw, radar)
+power = orad.noncoherent_power(rd)
+ca = orad.ca_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
+d = np.argmin(abs(radar.velocity_axis() - 6.6))
+r = np.argmin(abs(radar.range_axis() - 26.0))
+true_noise = np.median(power) / 0.92      # median of Gamma(4) noise is 0.92 x its mean
+print(f"child cell: power {orad.to_db(power[d, r] / true_noise):.1f} dB above the true noise")
+print(f"CA-CFAR noise estimate there: {orad.to_db(ca.noise[d, r] / true_noise):.1f} dB above the true noise")
+print(f"CA-CFAR threshold:            {orad.to_db(ca.threshold[d, r] / true_noise):.1f} dB")
+```
+
+```text
+child cell: power 14.8 dB above the true noise
+CA-CFAR noise estimate there: 16.5 dB above the true noise
+CA-CFAR threshold:            23.8 dB
+```
+
+The child's echo is about 15 dB above the real noise: easily detectable in
+a quiet place. But the car's energy in the training cells pushed the CA-CFAR
+noise estimate 16 dB *above* the real noise, so the threshold (estimate × α)
+ends up near 24 dB, above the child. The fix is a noise estimator that is not
+fooled by a few strong training cells.
+
+### Step 3: ordered-statistic CFAR
+
+**OS-CFAR** sorts the training cells and uses the `k`-th smallest (by default
+the one 75 % of the way up) as the noise estimate. A few very strong cells —
+the car — end up at the top of the sorted list and are simply ignored. The
+factor `α` is recalculated for this estimator so `Pfa` stays as requested.
+There is no neat formula for it, so the library computes it once by averaging
+over simulated noise; that is why the first OS-CFAR call takes a few seconds.
+
+```python
+dets = detect(raw, True, orad.os_cfar_2d)
+print(f"OS-CFAR: {len(dets)} detections at", sorted((round(d.range, 2), round(d.velocity, 2)) for d in dets))
+```
+
+```text
+OS-CFAR: 3 detections at [(11.98, -4.0), (25.04, 6.0), (26.04, 6.56)]
+```
+
+All three movers are found, and nothing else.
+
+<!-- notebook-code
+# Picture the masking: power along range at the child's velocity, with both thresholds
+import matplotlib.pyplot as plt
+os_ = orad.os_cfar_2d(power, pfa=1e-6, n_integrated=radar.n_rx)
+ra = radar.range_axis()
+fig, ax = plt.subplots(figsize=(9, 4))
+ax.plot(ra, orad.to_db(power[d] / true_noise), color="0.3", lw=1, label="power")
+ax.plot(ra, orad.to_db(ca.threshold[d] / true_noise), "--", label="CA-CFAR threshold")
+ax.plot(ra, orad.to_db(os_.threshold[d] / true_noise), "--", label="OS-CFAR threshold")
+for t in truth[1:3]:
+    ax.axvline(t.range, color="r", alpha=0.3)
+ax.set(xlim=(15, 35), xlabel="range (m)", ylabel="dB above true noise",
+       title=f"Cut at {radar.velocity_axis()[d]:.2f} m/s (red lines: car and child)")
+ax.legend(); plt.show()
+-->
+
+## 5. Check against the truth: range and velocity
+
+```python
+scores = orad.match_detections(dets, movers, max_range_error=1.0)
+print(orad.report([scores]))
+for s in scores:
+    assert s.matched, s.truth.label
+    assert abs(s.range_error) < 0.5 * radar.range_resolution
+    assert abs(s.velocity_error) < 0.5 * radar.velocity_resolution     # Doppler vs truth
+```
+
+```text
+target            Pd  range bias  range rms  vel bias  vel rms  ang rms
+cyclist         1.00      -0.01m      0.01m   -0.00m/s  0.00    0.08°
+car             1.00       0.02m      0.02m   -0.00m/s  0.00    0.01°
+child           1.00       0.02m      0.02m   -0.04m/s  0.04    0.01°
+```
+
+Every target is within a fraction of a bin in both range and velocity. The
+child's velocity error (4 cm/s, an eighth of a bin) is the largest because its
+peak sits on the skirt of the much stronger car.
+
+## 6. The same in one line
+
+`RadarPipeline` does all of this (clutter notch, FFTs, CFAR, peak picking,
+interpolation, angle). Choose the detector with a setting. (The pipeline
+leaves the clutter-notch cells out of OS-CFAR's training, which changes the
+number of training cells near zero velocity, so it calibrates a few more
+thresholds on first use: expect 10–30 s once, then ~0.1 s per frame.)
+
+```python
+settings = orad.PipelineSettings(cfar_method="os")
+result = orad.RadarPipeline(radar, settings).process(raw)
+print(orad.report([orad.match_detections(result.detections, movers, max_range_error=1.0)]))
+```
+
+```text
+target            Pd  range bias  range rms  vel bias  vel rms  ang rms
+cyclist         1.00      -0.01m      0.01m   -0.00m/s  0.00    0.08°
+car             1.00       0.02m      0.02m   -0.00m/s  0.00    0.01°
+child           1.00       0.02m      0.02m   -0.04m/s  0.04    0.01°
+```
+
+## What you did
+
+- Noise power is exponential, so a threshold `α × local noise` fixes the
+  false-alarm rate; CA-CFAR computes `α` exactly from the number of training
+  cells.
+- Static clutter removal deletes non-moving echoes (and anything at exactly
+  zero radial speed).
+- A strong neighbour in the training cells **masks** weak targets with
+  CA-CFAR; OS-CFAR ignores the strongest training cells and finds them.
+- You checked range **and** velocity of every target against the truth.
+
+**Try it:** set the child's `snr_db` to −30 and see which detector still finds
+it; change `pfa` to `1e-3` and count the false alarms. In
+[Tutorial 8](08_studio_plugin.md) you will write your own CFAR and score it
+against these two.
+
+**Next:** [Tutorial 3](03_angle_point_clouds.md) — direction finding with
+several antennas, and 3-D point clouds.

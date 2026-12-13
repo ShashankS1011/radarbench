@@ -1,0 +1,51 @@
+# Documentation site: builds docs/ with MkDocs (API pages generated from the
+# docstrings by mkdocstrings) and publishes it to GitHub Pages.
+#
+# One-time setup on GitHub: repo Settings -> Pages -> Build and deployment ->
+# Source: "GitHub Actions". The site then appears at https://fahmeddd.github.io/radarforge/
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:          # build only (catches broken links / bad docstrings); never deploys
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install the package and the docs tools
+        run: python -m pip install -e ".[docs]"
+      - name: Build the site (--strict turns warnings such as broken links into errors)
+        run: mkdocs build --strict
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write       # publish to GitHub Pages
+      id-token: write    # prove the deployment comes from this repository
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,110 @@
+"""Score detections and tracks against ground truth — range AND velocity.
+
+Range alone can look perfect while velocity is wrong (for example, aliased
+Doppler or a sign flip), so every comparison here reports the radial-velocity
+error (Doppler minus truth) next to range and angle.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from typing import Sequence
+
+import numpy as np
+
+from .detection import Detection
+from .simulate import Target
+from .tracking import Track, TrackScorer, gospa, ospa, score_tracks  # noqa: F401  (re-exported)
+
+
+@dataclass
+class MatchResult:
+    """Errors for one truth object (estimate minus truth)."""
+
+    truth: Target
+    matched: bool
+    range_error: float = float("nan")
+    velocity_error: float = float("nan")
+    angle_error_deg: float = float("nan")
+    snr_db: float = float("nan")
+
+
+def match_detections(
+    detections: Sequence[Detection], truth: Sequence[Target],
+    max_range_error: float = 5.0, max_velocity_error: float = 3.0,
+) -> list[MatchResult]:
+    """Match each truth target to the nearest detection in (range, velocity).
+
+    Distance is normalised by the tolerances, and each detection is used once.
+    """
+    results, used = [], set()
+    for tgt in truth:
+        best, best_d = None, float("inf")
+        for i, det in enumerate(detections):
+            if i in used:
+                continue
+            dr = (det.range - tgt.range) / max_range_error if math.isfinite(det.range) else 0.0
+            dv = (det.velocity - tgt.velocity) / max_velocity_error
+            d = math.hypot(dr, dv)
+            if abs(dr) <= 1 and abs(dv) <= 1 and d < best_d:
+                best, best_d = i, d
+        if best is None:
+            results.append(MatchResult(tgt, False))
+            continue
+        used.add(best)
+        det = detections[best]
+        rerr = det.range - tgt.range if math.isfinite(det.range) else float("nan")
+        results.append(MatchResult(tgt, True, rerr, det.velocity - tgt.velocity,
+                                   det.angle_deg - tgt.angle_deg, det.snr_db))
+    return results
+
+
+def match_tracks(tracks: Sequence[Track], truth: Sequence[Target], max_range_error: float = 10.0
+                 ) -> list[MatchResult]:
+    """Match each truth target to the nearest confirmed track by range."""
+    results = []
+    for tgt in truth:
+        cand = [tr for tr in tracks if abs(tr.range - tgt.range) <= max_range_error]
+        if not cand:
+            results.append(MatchResult(tgt, False))
+            continue
+        tr = min(cand, key=lambda t: abs(t.range - tgt.range))
+        results.append(MatchResult(tgt, True, tr.range - tgt.range, tr.radial_velocity - tgt.velocity,
+                                   tr.angle_deg - tgt.angle_deg))
+    return results
+
+
+def summarize(errors: Sequence[float]) -> dict:
+    """Mean (bias), standard deviation and RMS of a list of errors, ignoring NaN."""
+    e = np.asarray([x for x in errors if not math.isnan(x)], dtype=float)
+    if e.size == 0:
+        return {"n": 0, "mean": float("nan"), "std": float("nan"), "rms": float("nan")}
+    return {"n": int(e.size), "mean": float(e.mean()), "std": float(e.std()),
+            "rms": float(np.sqrt(np.mean(e**2)))}
+
+
+def report(results_per_frame: Sequence[Sequence[MatchResult]], label: str = "") -> str:
+    """Text table of detection rate plus range / velocity / angle error stats per target label."""
+    by_label: dict[str, list[MatchResult]] = {}
+    for frame in results_per_frame:
+        for m in frame:
+            by_label.setdefault(m.truth.label or f"target@{m.truth.range:.0f}m", []).append(m)
+    lines = [f"{label}".strip()] if label else []
+    lines.append(f"{'target':<14}{'Pd':>6}{'range bias':>12}{'range rms':>11}"
+                 f"{'vel bias':>10}{'vel rms':>9}{'ang rms':>9}")
+    for name, ms in by_label.items():
+        pd = sum(m.matched for m in ms) / len(ms)
+        r = summarize([m.range_error for m in ms])
+        v = summarize([m.velocity_error for m in ms])
+        a = summarize([m.angle_error_deg for m in ms])
+        if pd == 0:
+            lines.append(f"{name:<14}{pd:>6.2f}   (never detected)")
+            continue
+        if r["n"] == 0:  # detected, but the radar has no range (CW)
+            lines.append(f"{name:<14}{pd:>6.2f}{'n/a':>12}{'n/a':>11}"
+                         f"{v['mean']:>8.2f}m/s{v['rms']:>6.2f}{a['rms']:>8.2f}°")
+            continue
+        lines.append(f"{name:<14}{pd:>6.2f}{r['mean']:>11.2f}m{r['rms']:>10.2f}m"
+                     f"{v['mean']:>8.2f}m/s{v['rms']:>6.2f}{a['rms']:>8.2f}°")
+    return "\n".join(lines)

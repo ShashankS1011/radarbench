@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use RadarForge, please cite it as below."
+title: "RadarForge: an open-source radar signal-processing toolkit in Python"
+type: software
+authors:
+  - family-names: Ahmed
+    given-names: Fahim
+    alias: fahmeddd
+version: 0.3.0
+date-released: 2026-12-13
+license: MIT
+repository-code: "https://github.com/fahmeddd/radarforge"
+url: "https://fahmeddd.github.io/radarforge/"
+abstract: >-
+  RadarForge is "OpenCV for radar": a Python toolkit for pulsed, FMCW and CW
+  radar covering simulation, signal processing, CFAR detection, angle finding,
+  point clouds, tracking, micro-Doppler, SAR and readers for real radars, plus
+  RadarForge Studio for A/B testing new algorithms. Created by Fahim Ahmed and
+  developed with AI assistance (Claude, Anthropic) under his direction.
+keywords:
+  - radar
+  - signal processing
+  - FMCW
+  - SAR
+  - CFAR
+  - micro-Doppler

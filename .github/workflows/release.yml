@@ -1,0 +1,185 @@
+# Release: pushing a tag like v0.3.0 builds the Python package, publishes it to
+# PyPI, builds the Studio desktop app for Windows, macOS and Linux, and attaches
+# everything to a GitHub Release.
+#
+#   git tag v0.3.0 && git push origin v0.3.0
+#
+# PyPI publishing uses "trusted publishing" (OpenID Connect): GitHub proves to PyPI
+# which repository and workflow is asking, so no API token or password is stored
+# anywhere. It needs a ONE-TIME setup on pypi.org, described in CONTRIBUTING.md
+# ("Releasing") and repeated here:
+#   1. Log in to https://pypi.org -> Your account -> Publishing -> "Add a new pending publisher".
+#   2. PyPI project name: radarforge ; Owner: fahmeddd ; Repository: radarforge ;
+#      Workflow name: release.yml ; Environment name: pypi
+#   3. On GitHub: repo Settings -> Environments -> New environment "pypi"
+#      (optionally add yourself as a required reviewer so every upload waits for a click).
+# The first successful run creates the PyPI project; the pending publisher then becomes permanent.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:   # manual run: builds everything but does NOT publish (see `if:` guards)
+
+permissions:
+  contents: read
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  dist:
+    name: Build sdist + wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build twine
+      - name: Check the tag matches the package version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: python
+        run: |
+          import ast, pathlib, sys, tomllib
+          cfg = tomllib.loads(pathlib.Path("pyproject.toml").read_text())
+          mod, attr = cfg["tool"]["setuptools"]["dynamic"]["version"]["attr"].rsplit(".", 1)
+          src = pathlib.Path(*mod.split("."), "__init__.py").read_text()
+          version = next(n.value.value for n in ast.parse(src).body
+                         if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == attr)
+          tag = "${{ github.ref_name }}".removeprefix("v")
+          print(f"tag {tag!r}  package {version!r}")
+          if tag != version:
+              sys.exit(f"Tag v{tag} does not match __version__ = {version!r}; bump __version__ first.")
+      - run: python -m build
+      - run: python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+  test-dist:
+    name: Test the built wheel
+    needs: dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+      - name: Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - name: Install the wheel (not the source tree) and smoke-test it
+        # Run from an empty folder so Python imports the installed wheel, not the checkout.
+        # (The full test suite already ran in CI against the source tree.)
+        run: |
+          python -m pip install "$(ls dist/*.whl)[studio,hdf5]"
+          mkdir /tmp/empty && cd /tmp/empty
+          python -c "import radarforge, radarforge.devices, radarforge.studio.core as c; print(radarforge.__file__, radarforge.__version__)"
+          python -c "import radarforge, sys; sys.exit('imported the checkout, not the wheel' if 'site-packages' not in radarforge.__file__ else 0)"
+          radarforge-studio --batch --scenario street_77ghz --frames 2 --b cfar=os
+          radarforge-studio --screenshot wheel.png --scenario street_77ghz --frames 2
+          test -s wheel.png
+
+  pypi:
+    name: Publish to PyPI
+    needs: [dist, test-dist, studio]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/radarforge/
+    permissions:
+      id-token: write    # lets the job prove its identity to PyPI (trusted publishing)
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  studio:
+    name: Studio app (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-x64
+          - os: macos-latest
+            label: macos-arm64
+          - os: macos-15-intel   # Intel Macs (GitHub's last Intel macOS runner image)
+            label: macos-x64
+          - os: ubuntu-22.04     # older glibc => the Linux build runs on more distributions
+            label: linux-x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Qt runtime libraries (Linux only)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - name: Install package + Studio extras + PyInstaller
+        run: python -m pip install ".[studio,hdf5]" "pyinstaller>=6.0"
+      - name: Freeze the app (one-folder)
+        run: pyinstaller packaging/studio.spec --noconfirm --clean
+      - name: Smoke-test the frozen app (batch run + offscreen screenshot)
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then EXE=dist/RadarForgeStudio/RadarForgeStudio.exe; \
+          else EXE=dist/RadarForgeStudio/RadarForgeStudio; fi
+          "$EXE" --batch --scenario traffic_cw_24ghz --frames 2 --b cfar=os
+          "$EXE" --screenshot frozen.png --scenario traffic_cw_24ghz --frames 2
+          test -s frozen.png
+      - name: Zip
+        shell: bash
+        run: |
+          NAME="RadarForgeStudio-${GITHUB_REF_NAME}-${{ matrix.label }}.zip"
+          mkdir -p release
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -Command "Compress-Archive -Path dist/RadarForgeStudio -DestinationPath release/$NAME"
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            # ditto keeps the symlinks and permissions a .app bundle needs (plain zip breaks them).
+            ditto -c -k --sequesterRsrc --keepParent dist/RadarForgeStudio.app "release/$NAME"
+          else
+            (cd dist && zip -qry "../release/$NAME" RadarForgeStudio)
+          fi
+          ls -l release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-${{ matrix.label }}
+          path: release/*.zip
+
+  github-release:
+    name: GitHub Release with assets
+    needs: [dist, studio, pypi]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write    # create the release and upload files to it
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets/
+          merge-multiple: true
+      - name: Create the release and upload sdist, wheel and Studio zips
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l assets
+          gh release create "$GITHUB_REF_NAME" assets/* \
+            --title "RadarForge $GITHUB_REF_NAME" \
+            --notes "See [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md). Studio apps are unsigned: see the README for how to open them on Windows (More info -> Run anyway) and macOS (right-click -> Open)." \
+            --verify-tag

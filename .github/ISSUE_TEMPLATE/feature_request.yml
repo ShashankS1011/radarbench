@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a new method, radar, file format or Studio feature.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, and what problem does it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Published source
+      description: Textbook, paper or public datasheet that describes the method or format.
