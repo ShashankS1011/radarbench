@@ -14,9 +14,7 @@ tutorial explains *why* from the physics up, assuming no radar background.
 **Created by [Fahim Ahmed](https://github.com/fahmeddd)**, an RF and microwave
 engineer. Fahim conceived RadarForge, set its scope and physics conventions,
 chose the radars it supports and the checks it must pass, and directed and
-reviewed its development. It was built with AI assistance: much of the code,
-tests and documentation was generated with Anthropic's Claude under his
-direction (see [How it was made](#how-it-was-made)).
+reviewed its development. Developed with AI-assisted coding.
 
 - **Radar types:** FMCW, TDM-MIMO FMCW, pulsed (plain, LFM, Barker / Frank / P4
   codes), CW Doppler
@@ -249,16 +247,11 @@ plug-ins in `examples/plugins/`. See [CONTRIBUTING.md](https://github.com/fahmed
 RadarForge is Fahim Ahmed's project. He defined what it should be ("OpenCV for
 radar"), which radars and recordings it must work with, the conventions it
 follows, and the standard it is held to: every result checked against physics,
-with velocity verified alongside range. He directed the work and made the
-design calls.
+with velocity verified alongside range. Development was AI-assisted.
 
-The implementation was produced with AI assistance. Fahim used Claude
-(Anthropic) as a coding assistant, run as a team of AI agents that wrote code,
-tests and documentation and independently reviewed each other's work against
-physics-based tests. AI-written code can contain mistakes like any other code:
-the test suite and the "verified behaviour" table above say exactly what has
-been checked, and nothing has yet been tested on real radar hardware. Bug
-reports and reviews are very welcome.
+The test suite and the "verified behaviour" table above say exactly what has
+been checked; nothing has yet been tested on real radar hardware. Bug reports
+and reviews are very welcome.
 
 ## Acknowledgements
 
@@ -292,7 +285,7 @@ If RadarForge helps your work, please cite it:
   version = {0.3.0},
   url     = {https://github.com/fahmeddd/radarforge},
   license = {MIT},
-  note    = {Developed with AI assistance (Claude, Anthropic)}
+  note    = {AI-assisted development}
 }
 ```
 

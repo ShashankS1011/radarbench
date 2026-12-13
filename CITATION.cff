@@ -15,8 +15,8 @@ abstract: >-
   RadarForge is "OpenCV for radar": a Python toolkit for pulsed, FMCW and CW
   radar covering simulation, signal processing, CFAR detection, angle finding,
   point clouds, tracking, micro-Doppler, SAR and readers for real radars, plus
-  RadarForge Studio for A/B testing new algorithms. Created by Fahim Ahmed and
-  developed with AI assistance (Claude, Anthropic) under his direction.
+  RadarForge Studio for A/B testing new algorithms. Created by Fahim Ahmed;
+  AI-assisted development.
 keywords:
   - radar
   - signal processing
