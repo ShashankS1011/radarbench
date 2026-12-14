@@ -2102,11 +2102,45 @@ def screenshot(path, frame=None, timeout_s: float = 600.0, **kw) -> int:
 def run_gui(**kw) -> int:
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv[:1])
     app.setApplicationName("RadarBench Studio")
+    set_app_icon(app)
     apply_dark_palette(app)
     try:
         win = build_window(**kw)
     except Exception as exc:
         print(f"error: could not open the recording: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
-    win.show()
+    fit_to_screen(win)
     return app.exec()
+
+
+ICON_PATH = Path(__file__).with_name("icon.png")
+
+
+def set_app_icon(app) -> None:
+    """Window and taskbar icon (Blip). On Windows, an app ID makes the taskbar show
+    this icon instead of Python's, and group Studio windows on their own."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("RadarBench.Studio")
+        except Exception:
+            pass
+    if ICON_PATH.exists():
+        app.setWindowIcon(QtGui.QIcon(str(ICON_PATH)))
+
+
+def fit_to_screen(win) -> None:
+    """Show the window at its preferred size if the screen has room; otherwise
+    maximized, so nothing hangs off a small laptop screen (e.g. 1440 x 852 usable
+    at 200 % scaling)."""
+    screen = win.screen() or QtGui.QGuiApplication.primaryScreen()
+    if screen is None:
+        win.show()
+        return
+    avail = screen.availableGeometry()
+    frame_w, frame_h = 16, 40  # room for the title bar and window borders
+    if win.width() + frame_w > avail.width() or win.height() + frame_h > avail.height():
+        win.showMaximized()
+        return
+    win.move(avail.center() - win.rect().center())
+    win.show()

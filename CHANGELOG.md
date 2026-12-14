@@ -13,6 +13,11 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- **Studio window icon: Blip.** RadarBench Studio shows Blip in its title bar and taskbar
+  (`radarbench/studio/icon.png`, plus a multi-size `icon.ico` for Windows shortcuts; the 16-32 px sizes
+  are a close-up of Blip so he stays recognisable when small).
+- **Studio fits the screen it opens on.** If the preferred 1600 x 1000 window doesn't fit (e.g. a
+  laptop with 1440 x 852 usable at 200 % scaling), Studio opens maximized; otherwise centred.
 - `detection_theory`: exact detection probability for Swerling 0–4 targets
   (coherent and non-coherent integration), ROC curves, required SNR (exact and
   Shnidman), integration and fluctuation loss, binary M-of-N integration.

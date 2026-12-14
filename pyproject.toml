@@ -71,6 +71,9 @@ version = {attr = "radarbench.__version__"}
 [tool.setuptools.packages.find]
 include = ["radarbench*"]
 
+[tool.setuptools.package-data]
+"radarbench.studio" = ["icon.png", "icon.ico"]  # window and shortcut icon
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
