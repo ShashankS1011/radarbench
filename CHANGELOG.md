@@ -13,6 +13,7 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- Runnable doctest `Examples` sections (with mid-frame truth explanation) on `match_detections` and `report` in `radarbench/metrics.py`.
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.
