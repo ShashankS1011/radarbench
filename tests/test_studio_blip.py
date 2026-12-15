@@ -333,3 +333,17 @@ def test_idle_animation_advances_and_stops_when_hidden(qapp):
     win2.blip.set_reduce_motion(False)
     assert win2.blip.animating()
     win2.close()
+
+
+def test_missing_sprite_never_breaks_studio(monkeypatch):
+    """Blip is optional: if a sprite file is missing, Studio gets an empty picture instead of an error."""
+    pytest.importorskip("PySide6")
+    from radarbench.studio import blip
+
+    def missing(name):
+        raise FileNotFoundError(name)
+
+    monkeypatch.setattr(blip, "asset_bytes", missing)
+    from PySide6 import QtWidgets
+    QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    assert blip.pixmap("blip.png").isNull()

@@ -510,7 +510,10 @@ def _truthy(v, default=True) -> bool:
 def pixmap(name: str, scale: int = 1):
     """A sprite as a QPixmap, enlarged by a whole factor with nearest-neighbour (crisp pixels)."""
     pm = QtGui.QPixmap()
-    pm.loadFromData(asset_bytes(name), "PNG")
+    try:
+        pm.loadFromData(asset_bytes(name), "PNG")
+    except (OSError, FileNotFoundError):  # Blip is optional: a missing sprite must never break Studio
+        return pm
     if scale != 1 and not pm.isNull():
         pm = pm.scaled(pm.width() * scale, pm.height() * scale, QtCore.Qt.KeepAspectRatio,
                        QtCore.Qt.FastTransformation)

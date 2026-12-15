@@ -28,6 +28,7 @@ Thumbs.db
 # Generated plots and screenshots (images the docs need live in docs/img/ and are kept)
 *.png
 !docs/img/**/*.png
+!radarbench/studio/assets/*.png
 
 # Internal team coordination notes: never published
 .team/
