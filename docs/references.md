@@ -329,3 +329,31 @@ and the [waveforms guide](waveforms.md). Every code is recomputed by
 - A. Bourdoux, U. Ahmad, D. Guermandi, S. Brebels, A. Dewilde and W. Van Thillo,
   "PMCW waveform and MIMO technique for a 79 GHz CMOS automotive radar", *IEEE
   Radar Conference*, 2016 (PMCW with outer Hadamard code-division MIMO).
+
+## Multipath and surface reflection
+
+Used in `radarbench.multipath` and [the multipath guide](multipath.md).
+
+- M. I. Skolnik, *Introduction to Radar Systems*, 3rd ed., McGraw-Hill, 2001, sec. 8.2.
+- L. V. Blake, *Radar Range-Performance Analysis*, Artech House, 1986, ch. 6.
+- P. Beckmann and A. Spizzichino, *The Scattering of Electromagnetic Waves from Rough Surfaces*, Pergamon, 1963.
+- W. S. Ament, "Toward a theory of reflection by a rough surface," *Proc. IRE*, 41(1), 1953.
+- A. R. Miller, R. M. Brown and E. Vegh, "New derivation for the rough-surface reflection coefficient and for the distribution of sea-wave elevations," *IEE Proc. H*, 131(2), 1984.
+- ITU-R Recommendation P.2040, *Effects of building materials and structures on radiowave propagation*, Table 3.
+- L. A. Klein and C. T. Swift, "An improved model for the dielectric constant of sea water at microwave frequencies," *IEEE Trans. Antennas Propag.*, 25(1), 1977.
+- D. K. Barton, *Radar System Analysis and Modeling*, Artech House, 2005.
+- M. Abramowitz and I. A. Stegun, *Handbook of Mathematical Functions*, 1964, 9.8.1–9.8.2.
+
+## Clutter
+
+Used in `radarbench.clutter` and [the clutter guide](clutter.md).
+
+- M. I. Skolnik, *Introduction to Radar Systems*, 3rd ed., McGraw-Hill, 2001 (MTI, clutter).
+- M. A. Richards, J. A. Scheer and W. A. Holm, *Principles of Modern Radar: Basic Principles*, SciTech, 2010, ch. 5, 16, 17.
+- F. E. Nathanson, *Radar Design Principles*, 2nd ed., McGraw-Hill, 1991.
+- V. Gregers-Hansen and R. Mital, "An improved empirical model for radar sea clutter reflectivity," *IEEE Trans. Aerosp. Electron. Syst.*, 48(4), 2012, pp. 3512–3524; NRL/MR/5310--14-9553.
+- J. B. Billingsley, *Low-Angle Radar Land Clutter*, SciTech/William Andrew, 2002.
+- K. D. Ward, R. J. A. Tough and S. Watts, *Sea Clutter: Scattering, the K Distribution and Radar Performance*, 2nd ed., IET, 2013.
+- E. Jakeman and P. N. Pusey, "A model for non-Rayleigh sea echo," *IEEE Trans. Antennas Propag.*, 24(6), 1976.
+- R. J. Doviak and D. S. Zrnić, *Doppler Radar and Weather Observations*, 2nd ed., Academic Press, 1993.
+- J. S. Marshall and W. M. Palmer, "The distribution of raindrops with size," *J. Meteorology*, 5, 1948.

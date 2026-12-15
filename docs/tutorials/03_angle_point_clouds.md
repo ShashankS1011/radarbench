@@ -267,7 +267,7 @@ for name, pts in (("car", car_pts), ("pedestrian", person_pts)):
 ```
 
 ```text
-car       : velocity measured  -9.95, truth  -9.96 m/s (error +0.006); centroid 1.09 m from the true centre
+car       : velocity measured  -9.95, truth  -9.96 m/s (error +0.007); centroid 1.09 m from the true centre
 pedestrian: velocity measured   1.32, truth   1.31 m/s (error +0.004); centroid 0.03 m from the true centre
 ```
 

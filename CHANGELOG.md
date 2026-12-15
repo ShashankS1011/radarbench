@@ -13,6 +13,16 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
+  with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
+  motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.
+- `radarbench.multipath`: two-ray multipath (flat or 4/3 earth) with Fresnel reflection for sea, fresh water,
+  ground and concrete, Ament/Miller-Brown roughness and divergence; image echoes with their own range and Doppler.
+- Simulator: an `effects=` hook for extra echoes on every waveform family, a fast exact FMCW renderer, and echoes
+  that follow true target motion through the dwell (raw Doppler on crossing or accelerating targets was biased by
+  up to ~0.14 m/s vs mid-dwell truth; now ~0.001 m/s). `Target.acceleration`, `CartesianTarget.ax/ay/az`.
+- Studio scenarios: ground-clutter street, sea-clutter harbour, rain, low boat over water with multipath.
+- Tutorial 11 (clutter and multipath), clutter, multipath and simulator guides.
 - Blip, the RadarBench robot, is now a tutorial guide: a welcome and 4–5 tips in every tutorial and Colab
   notebook, and an optional Studio panel (View > Blip) with context tips, result explanations (range and
   velocity, and whether a difference is real or noise), an idle animation and a reduce-motion option.

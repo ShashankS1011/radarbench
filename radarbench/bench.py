@@ -74,6 +74,8 @@ class Scenario:
     by default every *moving* target. Unscored objects (e.g. a parked car) still
     appear in the data; a detection on one counts neither as a hit nor as a
     false alarm (it is a real object), see ``FrameScore.n_unscored_hits``.
+    ``effects`` are extra echo sources (clutter, multipath, rain) passed to
+    :func:`~radarbench.simulate.simulate_frame`; see :class:`~radarbench.simulate.Effect`.
     """
 
     name: str
@@ -85,6 +87,7 @@ class Scenario:
     frame_period: float = 0.1
     seed: int = 0
     score_labels: Sequence[str] | None = None
+    effects: Sequence = ()
 
     def __post_init__(self):
         labels = [t.label for t in self.targets]
@@ -122,7 +125,8 @@ class Scenario:
             t0 = k * self.frame_period
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")  # folding warnings are part of some scenes
-                raw = simulate_frame(self.waveform, self.targets, self.hardware, t0=t0, rng=rng)
+                raw = simulate_frame(self.waveform, self.targets, self.hardware, t0=t0, rng=rng,
+                                     effects=self.effects)
             tc = t0 + self.waveform.dwell_time / 2
             all_truth = self.truth_at(tc)
             yield tc, raw, [x for x in all_truth if x.label in keep], all_truth
@@ -868,10 +872,104 @@ def _slow():
         ], _HW77, n_frames=10, frame_period=0.1, seed=7)
 
 
+def _street_clutter():
+    from .clutter import SurfaceClutter
+    return Scenario(
+        "ground_clutter_street_77ghz",
+        "77 GHz FMCW sensor on a 3 m pole looking down a street. Besides a crossing car, a pedestrian "
+        "and a cyclist, the radar now hears the ground itself: every patch of road, kerb and verge reflects "
+        "a little, so the zero-speed row of the range-Doppler map fills with clutter that is strongest close "
+        "in (steeper look-down angle) and flickers with spiky (Weibull) statistics. Leaves and grass moving "
+        "in a 6 m/s breeze smear it over a few cm/s. A clutter filter must remove that ridge without "
+        "removing slow walkers, and a CFAR must not mistake its spikes for targets.",
+        _fmcw77(), [
+            CartesianTarget(x=-15, y=35, vx=8, vy=-2, rcs=10, label="car"),
+            CartesianTarget(x=5, y=12, vx=-0.5, vy=1.2, rcs=1.0, label="pedestrian"),
+            Target(range=22, velocity=4.5, angle_deg=20, rcs=2.0, label="cyclist"),
+            Target(range=18, velocity=0.0, angle_deg=-25, rcs=10, label="parked car"),
+        ], _HW77, n_frames=10, frame_period=0.1, seed=11,
+        effects=[SurfaceClutter(radar_height=3.0, surface="land", gamma_db="urban", wind_mps=6.0,
+                                distribution="weibull", shape=1.5, azimuth_beamwidth_deg=60.0, r_min=5.0,
+                                seed=11, hardware=_HW77)])
+
+
+def _harbour_sea():
+    from .clutter import SEA_STATE_WIND_MPS, SurfaceClutter
+    # 9.4 GHz FMCW: 512 samples at 10 MHz span 51 us of the 150 MHz / 200 us chirp -> 38 MHz sampled, 3.9 m range
+    # bins out to 2 km; 220 us chirp period x 128 chirps -> +/-36 m/s, 0.57 m/s velocity bins
+    radar = FMCW(fc=9.4e9, bandwidth=150e6, chirp_duration=200e-6, idle_time=20e-6, sample_rate=10e6,
+                 n_samples=512, n_chirps=128, n_rx=2)
+    hw = RadarHardware(tx_power_w=1.0, tx_gain_db=28, rx_gain_db=28, noise_figure_db=5, system_loss_db=4)
+    return Scenario(
+        "sea_clutter_harbour_9ghz",
+        "9.4 GHz FMCW marine radar 15 m up on a harbour wall, looking over sea state 3 (moderate waves, about "
+        "7 m/s wind). The sea returns spiky K-distributed clutter: most range cells are calm but a few "
+        "breaking wave crests flare up, much more often than plain noise would, so a CFAR tuned for noise "
+        "gives far more false alarms. The waves also drift and spread the clutter over about +/-1 m/s. "
+        "Boats to find: a small fishing boat, a ferry, a kayak (tiny and slow), and a moored buoy "
+        "(stationary, not scored). 3.9 m range bins, 0.57 m/s velocity bins.",
+        radar, [
+            Target(range=900, velocity=-4.0, angle_deg=8, rcs=5, label="fishing boat"),
+            Target(range=1500, velocity=6.0, angle_deg=-15, rcs=200, label="ferry"),
+            Target(range=700, velocity=1.2, angle_deg=20, rcs=0.5, label="kayak"),
+            Target(range=1100, velocity=0.0, angle_deg=-5, rcs=2, label="buoy"),
+        ], hw, n_frames=8, frame_period=0.5, seed=12,
+        effects=[SurfaceClutter(radar_height=15.0, surface="sea", sea_state=3, polarization="H",
+                                distribution="k", shape=1.0, texture_time_corr=2.0,
+                                wind_mps=SEA_STATE_WIND_MPS[3], mean_v=0.5, azimuth_beamwidth_deg=3.0,
+                                earth="4/3", r_min=300.0, r_max=1900.0, seed=12, hardware=hw)])
+
+
+def _rain():
+    from .clutter import RainClutter
+    radar = _fmcw77()
+    return Scenario(
+        "rain_77ghz",
+        "77 GHz FMCW sensor in heavy rain (25 mm/h). Raindrops fill the whole beam, so instead of points the "
+        "radar sees a faint, wide smear of echo at every range, moving with the wind (about 3 m/s away from "
+        "the radar) and spread in speed by gusts and turbulence. It raises the floor a CFAR must sit "
+        "above, and unlike ground clutter it is not at zero speed, so a zero-speed clutter filter does "
+        "not remove it. Targets: a car approaching, a cyclist and a person walking under an umbrella.",
+        radar, [
+            Target(range=35, velocity=-9.0, angle_deg=4, rcs=10, label="car"),
+            Target(range=20, velocity=3.5, angle_deg=-12, rcs=2.0, label="cyclist"),
+            Target(range=12, velocity=1.3, angle_deg=15, rcs=1.0, label="walker"),
+        ], _HW77, n_frames=10, frame_period=0.1, seed=13,
+        effects=[RainClutter(rain_rate_mm_h=25.0, r_min=2.0, r_max=48.0, az_beamwidth_deg=60.0,
+                             el_beamwidth_deg=15.0, wind_radial=3.0, seed=13, hardware=_HW77)])
+
+
+def _xband_fmcw():
+    # 10 GHz FMCW: 256 samples at 5 MHz span 51 us of the 150 MHz / 100 us chirp -> 77 MHz sampled, 1.95 m range
+    # bins out to 500 m; 120 us chirp period -> +/-62 m/s, 0.97 m/s velocity bins
+    return FMCW(fc=10e9, bandwidth=150e6, chirp_duration=100e-6, idle_time=20e-6, sample_rate=5e6,
+                n_samples=256, n_chirps=128, n_rx=4)
+
+
+def _water_multipath():
+    from .multipath import Multipath, Surface
+    hw = RadarHardware(tx_power_w=0.001, tx_gain_db=20, rx_gain_db=20, noise_figure_db=8, system_loss_db=4)
+    return Scenario(
+        "low_boat_multipath_10ghz",
+        "10 GHz radar 4 m above calm sea watching a small boat 1.5 m above the water come in from 150 m. "
+        "Every echo also bounces off the water, so the radar hears the boat along a direct path and along "
+        "a mirror path below the surface. The two copies add or cancel depending on the path difference, "
+        "so the boat fades in and out with range (deep fades near 133 m and 100 m, where the extra path is "
+        "a whole number of wavelengths) and its measured elevation is pulled toward the horizon. A buoy "
+        "(stationary, not scored) floats nearby.",
+        _xband_fmcw(), [
+            CartesianTarget(x=8.0, y=150.0, vy=-6.0, z=-2.5, rcs=0.5, label="small boat"),
+            CartesianTarget(x=-20.0, y=90.0, z=-3.5, rcs=1.0, label="buoy"),
+        ], hw, n_frames=20, frame_period=0.5, seed=8,
+        effects=[Multipath(radar_height=4.0, surface=Surface("sea", rms_height=0.05), polarization="H")])
+
+
 class _Scenarios(dict):
     """Preset scenarios by name; each lookup returns a fresh Scenario object."""
 
-    _factories = {f().name: f for f in (_street, _crowded, _mimo, _marine, _traffic_cw, _weak, _slow)}
+    _factories = {f().name: f for f in (_street, _crowded, _mimo, _marine, _traffic_cw, _weak, _slow,
+                                                 _water_multipath, _street_clutter,
+                                                 _harbour_sea, _rain)}
 
     def __init__(self):
         super().__init__({k: None for k in self._factories})

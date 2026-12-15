@@ -182,12 +182,12 @@ assert rms_velocity_error(trk_scores) < radar.velocity_resolution
 ```text
 Single-frame detections vs truth
 target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-car             0.97      -0.00m      0.00m   -0.01m/s  0.01    0.12°
+car             0.97      -0.00m      0.00m   -0.00m/s  0.00    0.11°
 pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.05°
 
 Confirmed tracks vs truth
 target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-car             1.00      -0.00m      0.00m   -0.01m/s  0.01    0.08°
+car             1.00      -0.00m      0.00m   -0.00m/s  0.00    0.06°
 pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.03°
 ```
 

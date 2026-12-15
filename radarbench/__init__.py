@@ -34,8 +34,8 @@ bench         score a chain against truth (Pd, false alarms, range/velocity/angl
 plotting      maps, spectrograms, point clouds, tracks, SAR images
 """
 
-from . import (ambiguity, angle, budget, calibration, cfar, coffeecan, datasets, detection, detection_theory, inject, metrics,
-               ml, microdoppler, pipeline, plotting, pointcloud, processing, registry, sar, simulate, tracking)
+from . import (ambiguity, angle, budget, calibration, cfar, clutter, coffeecan, datasets, detection, detection_theory, inject, metrics,
+               ml, microdoppler, multipath, pipeline, plotting, pointcloud, processing, registry, sar, simulate, tracking)
 from . import bench  # noqa: E402  (after pipeline/simulate, which it builds on)
 # ---- flat, cv2-style API: the most used functions at top level ------------
 from .ambiguity import ambiguity_function, fold, unwrap
