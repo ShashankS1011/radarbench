@@ -31,6 +31,11 @@ A DJI Phantom 4 spins its rotors at about 70 rev/s with 12 cm blades
 (measured; see [references](../references.md)), so `v_tip ≈ 53 m/s` — far
 faster than the drone itself.
 
+!!! tip blip "Blip's key idea"
+    Ping! A rigid object sings one Doppler note; spinning blades sing a whole chord,
+    from `v_body − v_tip` to `v_body + v_tip`. At 70 rev/s with 12 cm blades the tip
+    moves at 2π × 70 × 0.12 ≈ 53 m/s, far faster than the body.
+
 Two more effects:
 
 - **Blade flashes.** A blade reflects most strongly when it is broadside to
@@ -140,6 +145,11 @@ assert abs(features["cadence_hz"] - predicted) < 0.1 * predicted
 cadence 138 Hz, predicted n_blades x rotor rate = 140 Hz
 ```
 
+!!! tip blip "Blip's warning"
+    A spectrogram window is a trade: a long one gives fine velocity bins but blurs
+    fast changes in time, a short one does the opposite. Choose it for what you want
+    to see; blade flashes 140 times a second need short windows.
+
 ## 3. Four classes side by side
 
 ```python
@@ -211,6 +221,11 @@ human          0       0      12       0
 vehicle        0       0       0      12
 ```
 
+!!! tip blip "Blip's challenge"
+    Try `snr_db_range=(0, 10)` in `make_dataset` and train again: weaker echoes bury
+    the faint blade sidebands, so expect the accuracy to drop. Scope is wiggling
+    with excitement to see by how much.
+
 **Read this honestly.** About 90 % on *simulated* data, from a small test set
 (48 examples, so a few per cent either way is luck). The confusion matrix
 shows where the mistakes are: 4 of the 12 test drones were called a person or
@@ -218,6 +233,11 @@ a vehicle, which is the dangerous direction for a drone detector. Real accuracy 
 on real labelled recordings: tutorial 7 shows how to read them, and
 `radarbench.datasets.FeatureSet` collects labelled features from them for
 training.
+
+!!! tip blip "Blip's warning"
+    With 48 test examples, one mistake moves the accuracy by about 2 %. Read the
+    confusion matrix, then test on real labelled recordings before believing any
+    number from simulated data.
 
 ## What you did
 
@@ -228,6 +248,11 @@ training.
 - You checked the body velocity, the blade-tip band and the flash rate against
   the physics, then trained a classifier and read its result with appropriate
   caution.
+
+!!! tip blip "Blip's recap"
+    Moving parts add their own Doppler, so the *shape* of the spectrum tells you
+    what an object is. The body velocity of all four classes still matched the truth
+    within one velocity bin. ...echo received.
 
 **Next:** [Tutorial 6](06_coffee_can.md) — the MIT coffee-can radar: a radar you
 can build, recorded through a sound card.

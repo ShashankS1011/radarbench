@@ -20,6 +20,11 @@ or "metres per second". To turn them into range and velocity you need to know
 sample rate, how many chirps per frame, and how the bytes are laid out. Get
 one of these wrong and every detection lands at the wrong place — silently.
 
+!!! tip blip "Blip's key idea"
+    Ping! A recording is just numbers; the waveform is the dictionary that turns
+    them into metres and metres per second. Copy it from the radar's own
+    configuration, never from memory.
+
 Radars also hand you data at different stages of processing. RadarBench calls
 these **kinds**:
 
@@ -75,6 +80,11 @@ always: **put a target at a known, measured distance (a corner reflector, a
 person standing still on a taped mark, a car moving at a known speed) and
 check range *and* velocity, including the sign, before trusting anything
 else.**
+
+!!! tip blip "Blip's warning"
+    Check the velocity *sign* on your first known target, not just its size. A
+    flipped sign looks perfectly sensible in every picture, which is exactly what
+    makes it sneaky.
 
 Below, each recording is synthesised in the device's own byte format with a
 target whose truth we know, then read back through the adapter exactly as you
@@ -200,6 +210,11 @@ CFAR hit at 923 m, folded velocity -32.1 m/s in the 167 us sub-frame
 The folded velocity is `55 − 85.5 = −30.5 m/s` (one sub-frame's full span is
 `λ/(2·PRI)` ≈ 85.5 m/s), rounded to the nearest 5.3 m/s bin — which is exactly why the
 staggered pair is needed.
+
+!!! tip blip "Blip's key idea"
+    Each sub-frame folds speeds beyond about ±43 m/s, so 55 m/s alone reads as −30.5
+    m/s. The two sub-frames fold differently, and only the true speed fits both: a
+    two-clock puzzle, solved.
 
 ---
 
@@ -356,6 +371,11 @@ The sign is right (positive = moving away) because the file is I/Q. On a real
 module, walk *away* from it first: if the velocity reads negative, your
 module's I and Q are the other way round; pass `doppler_sign=-1`.
 
+!!! tip blip "Blip's challenge"
+    Try `velocity=-1.5` for the walker (walking *towards* the module): with I/Q the
+    reading flips to about −1.5 m/s. Then open the file with `doppler_sign=-1` and
+    watch it flip back. That is the test to run on a real module.
+
 ---
 
 ## 5. Your own recording: the checklist
@@ -372,6 +392,11 @@ module's I and Q are the other way round; pass `doppler_sign=-1`.
    ([tutorial 8](08_studio_plugin.md)). A recording has no truth, so Studio
    shows detection counts and timing for it, not errors — unless you save it
    in RadarBench's own `.orad.npz` format with the truth included.
+
+!!! tip blip "Blip's recap"
+    Name the adapter, describe the waveform exactly, then check a known target in
+    range *and* velocity, sign included. Only then compare algorithms. ...echo
+    received.
 
 **Next:** [Tutorial 8](08_studio_plugin.md) — write your own processing stage
 and A/B test it.

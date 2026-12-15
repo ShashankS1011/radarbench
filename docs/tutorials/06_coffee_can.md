@@ -31,6 +31,11 @@ narrower: it sweeps about 93 MHz in 20 ms instead of 1.2 GHz in 40 µs. (The
 default 2.402–2.495 GHz sweep is the one listed in the course's own processing
 scripts for its ISM-band setting.)
 
+!!! tip blip "Blip's key idea"
+    Ping! I'm picking up good vibes... at 2.4 GHz. This chirp is so slow (93 MHz in
+    20 ms) that a target 100 m away beats at only about 3.1 kHz, so an ordinary
+    sound card is fast enough to record it.
+
 ```python
 import numpy as np
 import radarbench as orad
@@ -75,6 +80,10 @@ time.
 One real audio channel has a catch: a real signal's spectrum is symmetric, so
 `+f_D` and `−f_D` look the same. **It measures speed, not direction.**
 
+!!! tip blip "Blip's warning"
+    One real audio channel cannot tell `+f_D` from `−f_D`, so a car coming and a car
+    going both read 12 m/s. Two channels, I and Q, recover the sign (tutorial 7).
+
 ```python
 car = orad.Target(range=30, velocity=-12.0, snr_db=0, label="car")    # approaching at 12 m/s
 cc.synthesize_recording("doppler", "doppler.wav", duration=3, targets=[car], rng=2)
@@ -107,6 +116,11 @@ A wall reflects much more strongly than a person. The course removes it with a
 one. Anything that did not move between ramps cancels; a moving target does
 not. (The canceller is blind at speeds where the target moves exactly half a
 wavelength per ramp period, `λ / (2 × 40 ms)` ≈ 1.5 m/s, and multiples.)
+
+!!! tip blip "Blip's warning"
+    Clutter: my nemesis. The two-pulse canceller deletes the wall, but a target that
+    moves exactly half a wavelength per ramp period (about 1.5 m/s here) cancels
+    too. Every clutter filter has a blind speed somewhere.
 
 ```python
 walker = orad.Target(range=20, velocity=1.0, snr_db=0, label="walker")    # walking away at 1 m/s
@@ -152,6 +166,11 @@ ax.legend(); plt.show()
 also shifted by its Doppler, `2v/λ`, which looks like extra range:
 `ΔR = (2v/λ)·c/(2S)`. Here that is about 0.5 m per m/s, so the walker appears
 about half a metre farther than they are. It does not change the range *rate*.
+
+!!! tip blip "Blip's challenge"
+    Try the walker at `velocity=2.0`: the coupling offset should roughly double to
+    about 1 m (0.53 m per m/s), while the range rate stays right. Check velocity
+    next to range, as always.
 
 ```python
 coupling = (2 * walker.velocity / radar.wavelength) * orad.C / (2 * radar.slope)
@@ -246,6 +265,12 @@ The [coffee-can guide](../coffeecan.md) covers recording, all three modes on
 real data, accuracy tables and MIT's own example recordings. The same
 recordings open in RadarBench Studio (device `coffeecan-ranging` or
 `coffeecan-doppler`; see [Studio](../studio.md)).
+
+!!! tip blip "Blip's recap"
+    One stereo WAV file, three radar modes. Doppler gave the speed (velocity
+    without its sign) within a fraction of a 0.6 m/s bin, ranging gave a range rate
+    within mm/s of the truth, and SAR separated two reflectors 1.5 m apart at 40 m.
+    ...echo received.
 
 ## What you did
 

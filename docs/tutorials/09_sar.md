@@ -54,6 +54,11 @@ back). Rail stops should be at most a quarter wavelength apart for a wide beam;
 2 inches is lambda/2.4, which only matters for targets more than about 37
 degrees off to the side (the guide explains why).
 
+!!! tip blip "Blip's key idea"
+    Ping! Push a small antenna along a rail, record at every stop, and add the stops
+    back together with their phases undone: you get the sharpness of an antenna 2L
+    long. A 2.44 m rail at 30 m gives `λR/2L` ≈ 0.75 m cross-range.
+
 ## 2. An image, two ways, against theory
 
 Three corner reflectors. Backprojection reads every ramp at the exact distance
@@ -147,6 +152,11 @@ platform velocity used matches the true velocity. Note the direction: receding
 targets shift *backwards* (against the direction of travel), approaching ones
 forwards. (This simple formula is for a target near broadside, as here.)
 
+!!! tip blip "Blip's key idea"
+    A moving target lands in the wrong place, shifted along the track by `−R·v_r/V`,
+    and that shift *is* the velocity measurement. Range is half the story. What did
+    the velocity say?
+
 ## 4. Autofocus: repairing a wobbly path
 
 SAR needs the path to a fraction of a wavelength. Here a 24 GHz radar was meant
@@ -192,6 +202,10 @@ With the planned path, the sidelobes are higher than the peak (PSLR above
 image entropy (a sharpness score; lower is sharper) are back to what the
 true path gives, and resolution is at the theory value.
 
+!!! tip blip "Blip's challenge"
+    Try a bigger bow, `quadratic_m=4 * wf24.wavelength`, and see whether PGA still
+    brings the resolution back to theory. Even Scope isn't sure here, so measure it.
+
 <!-- notebook-code
 # Picture it: the coffee-can SAR image from section 2, true positions circled
 from radarbench.plotting import plot_sar
@@ -229,6 +243,16 @@ still looks sharp. Use the direction you actually pushed the cart. To make the
 picture line up with MIT's published figure, use `"-x"`: MIT's script plots its
 cross-range axis the other way round (details in the
 [SAR guide](../sar.md#which-way-is-left-the-rail-direction)).
+
+!!! tip blip "Blip's warning"
+    A WAV file does not remember which way the cart went. The wrong `rail_direction`
+    gives a perfectly sharp, perfectly mirrored image, the sneakiest kind of wrong.
+    *bleep*
+
+!!! tip blip "Blip's recap"
+    Backprojection and omega-k agreed with each other and with theory, a moving
+    target's shift gave its radial velocity, and PGA repaired a wobbly path from the
+    image itself. ...echo received.
 
 ## What you learned
 

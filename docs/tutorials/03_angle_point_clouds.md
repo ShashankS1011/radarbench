@@ -39,6 +39,11 @@ Measure `Δφ`, solve for `θ`. To make the answer unique, `Δφ` must stay with
 ±180°, which for all angles up to ±90° needs `d ≤ λ/2`. Wider spacing gives
 "grating lobes": two directions with the same phase pattern.
 
+!!! tip blip "Blip's key idea"
+    Ping! Direction is a tiny extra path between antennas, read as a phase: `Δφ =
+    2π·d·sinθ/λ`. At 20° with half-wavelength spacing that is 61.6° per antenna.
+    Scope agrees.
+
 ```python
 import numpy as np
 import radarbench as orad
@@ -69,6 +74,11 @@ phase steps (deg): [61.1 61.3 62.5 61.1 61.7 61.7 61.9]
 expected 2*pi*d*sin(20 deg)/lambda = 61.6 deg
 angle from the mean phase step: 20.02 deg (truth 20)
 ```
+
+!!! tip blip "Blip's warning"
+    Antennas more than `λ/2` apart let the phase step wrap past ±180°, so two
+    different directions give the same pattern (grating lobes). If your radar
+    insists a target is in two places at once, check the spacing first.
 
 ## 2. Beamforming: steer and listen
 
@@ -138,6 +148,11 @@ sidelobe); MUSIC finds both within 0.1°. The price: MUSIC needs to know how
 many sources there are and several snapshots, and it is fragile when antennas
 are not calibrated.
 
+!!! tip blip "Blip's challenge"
+    Try moving the two people closer, say `angle_deg=-9` and `-6`. Bartlett's single
+    beam (about 14° wide) stays merged while MUSIC keeps splitting them, until noise
+    wins. Exactly where? Even Scope isn't sure here: measure it.
+
 <!-- notebook-code
 # Picture it: Bartlett's one wide beam against MUSIC's two sharp peaks
 import matplotlib.pyplot as plt
@@ -204,6 +219,11 @@ isolated points are noise. RadarBench measures distance over
 `(x, y, z, velocity × weight)`, so two objects side by side but moving
 differently stay apart.
 
+!!! tip blip "Blip's key idea"
+    Two objects side by side can still be told apart if they move differently,
+    because RadarBench clusters on position *and* velocity. Range is half the story.
+    What did the velocity say?
+
 ```python
 labels = cloud.cluster(eps=5.0, min_samples=2, velocity_weight=1.0)   # a car is ~4.5 m long
 clusters = cloud.clusters(labels)
@@ -259,6 +279,12 @@ Clouds can be saved for other tools:
 cloud.to_pcd("street.pcd")    # PCL, Open3D, CloudCompare, ROS
 cloud.to_csv("street.csv")
 ```
+
+!!! tip blip "Blip's recap"
+    Phase steps between antennas gave angle, a 2-D antenna grid added elevation, and
+    clustering on position plus velocity turned points into objects. Cluster
+    velocities matched the truth to under 1 cm/s; the car's centroid was about 1 m
+    off because the radar does not see all its corners equally. ...echo received.
 
 ## What you did
 

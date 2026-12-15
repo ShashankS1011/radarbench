@@ -23,6 +23,11 @@ The extra echo is simulated **without noise**, because the real recording alread
 holds all the noise there is. Because you chose the extra target, you know its
 truth exactly, even in a recording where nothing else is known.
 
+!!! tip blip "Blip's key idea"
+    Ping! A receiver is linear, so echoes simply add: real recording plus one
+    simulated echo is what the radar would have recorded with that target there. You
+    chose the target, so you know its truth exactly, range *and* velocity.
+
 ## 2. A recording to work with
 
 With your own radar you would load a frame from a file (Tutorial 7). Here a
@@ -88,6 +93,10 @@ pipeline's sub-bin interpolation works on a 15 dB target. "SNR out" is lower tha
 "SNR in" because this target sits between bin centres, which costs up to about
 1.4 dB per axis with a Hann window ("straddle loss"); a target placed on a bin
 centre reads back within 0.2 dB of what was asked for.
+
+!!! tip blip "Blip's warning"
+    Do not add noise to the injected echo: the recording already holds all the noise
+    there is. Extra noise would make the target weaker than the SNR you asked for.
 
 The "truth" used for scoring is the target's state at the **centre** of the frame
 (the frame lasts 3.2 ms, during which the target moves): that is what a range-Doppler
@@ -165,6 +174,11 @@ With 200 trials the rate scatters by a few percent, so these agree with theory.
 This is the experiment to run on *your* recordings, with your full pipeline, to find
 the weakest target it reliably sees.
 
+!!! tip blip "Blip's challenge"
+    Try `pfa = 1e-6` in the detection-rate experiment: the threshold rises, so every
+    SNR is detected less often and both the measured rates and the theory move
+    together. Scope agrees in advance.
+
 ## 6. Keep a record, and do not clip
 
 Everything about the injection is stored in an `InjectionRecord`, which saves to
@@ -191,6 +205,11 @@ longer a sum, so injection would no longer be faithful. Integer recordings are
 checked automatically; by default the injection is refused (`on_clip="warn"` clips
 like the ADC would, with a warning):
 
+!!! tip blip "Blip's warning"
+    A clipped signal is no longer a sum, so injection stops being faithful. That is
+    why the injector refuses by default: it would rather tell you than quietly make
+    up data.
+
 ```python
 from radarbench.inject import InjectionClippingError
 
@@ -206,6 +225,11 @@ except InjectionClippingError as err:
 ```text
 refused: injection pushes 13194 samples beyond the ADC range [-32768, ...
 ```
+
+!!! tip blip "Blip's recap"
+    Inject a target you know, score range *and* velocity against it, check Pd
+    against theory, and never clip. Now you can test your own processing on your own
+    recordings. ...echo received.
 
 ## What next
 

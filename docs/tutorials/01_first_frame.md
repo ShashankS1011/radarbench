@@ -48,6 +48,11 @@ Distance has become a frequency. A Fourier transform (FFT) of the samples of
 one chirp splits the signal into frequencies, and each frequency bin is a
 distance bin: the **range profile**.
 
+!!! tip blip "Blip's key idea"
+    Ping! The chirp turns a delay far too short to time (100 ns at 15 m) into a
+    steady beat tone, `f_beat = 2SR/c`. Distance has become a frequency, and
+    frequencies are what an FFT (and my oscilloscope, Scope) are best at.
+
 How finely can it tell two objects apart? An FFT over a time `T` separates
 frequencies `1/T` apart. During `T` the chirp sweeps a bandwidth `B = S·T`, so
 the range resolution is
@@ -75,6 +80,11 @@ A phase that steps by the same amount every chirp is a tone across chirps (the
 With `M` chirps it resolves `Δv = λ / (2 M T_c)`, and it can only tell speeds
 apart up to `±λ / (4 T_c)`: beyond that the phase step passes half a circle
 and is mistaken for a smaller step the other way ("aliasing").
+
+!!! tip blip "Blip's warning"
+    Speeds beyond `±λ/(4·T_c)` (19.4 m/s for this radar) do not vanish, they *fold*:
+    a target moving away at 25 m/s would read 25 − 38.7 = −13.7 m/s, as if it were
+    approaching. Doppler shifting moods, quite literally.
 
 **Conventions in RadarBench:** positive velocity means the object is moving
 **away** from the radar. The coordinate frame is right-handed: `x` to the
@@ -243,6 +253,11 @@ truth:    range 20.010 m, velocity 3.000 m/s
 error:    range -0.1 cm, velocity +0.20 cm/s
 ```
 
+!!! tip blip "Blip's challenge"
+    Try `n_chirps=256` in section 2 and run everything again. The velocity bin
+    halves to 0.15 m/s, because `Δv = λ/(2·M·T_c)`, while the range bin stays 0.195
+    m: velocity resolution is bought with observation time.
+
 The range error is about a millimetre (bins are 19.5 cm) and the velocity
 error is 2 mm/s (bins are 30 cm/s). Interpolating between bins is what makes
 the estimate so much finer than the bin size, as long as the SNR is high.
@@ -308,6 +323,12 @@ with a 768 MHz sampled sweep the error would be 0.5 %: small, but a bias that
 never averages away.
 
 ---
+
+!!! tip blip "Blip's recap"
+    Range came from the beat frequency (one FFT per chirp) and velocity from the
+    phase step between chirps (one FFT across chirps). Both matched the truth: about
+    1 mm in range and 2 mm/s in velocity, under 1 % of a 0.195 m × 0.30 m/s bin,
+    practically a hug. ...echo received.
 
 ## What you did
 

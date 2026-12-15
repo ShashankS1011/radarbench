@@ -29,6 +29,10 @@ You think you have improved a stage — say, the CFAR detector. How do you
 
 `radarbench.bench` does exactly this, and Studio is a window around it.
 
+!!! tip blip "Blip's key idea"
+    Ping! One pretty picture is an anecdote. The same frames through two chains,
+    scored against truth over many frames, is evidence. Scope only believes numbers.
+
 ## 2. The problem we will attack
 
 In tutorial 2, a strong car hid a weak child in its CFAR training cells
@@ -164,6 +168,11 @@ How to read it:
   `better` mark) will not match the numbers printed here, which come from one
   run on one machine. The table only marks a winner on a > 20 % difference.
 
+!!! tip blip "Blip's warning"
+    Range and velocity errors are averaged only over targets that were *found*. A
+    detector that finds harder targets can show slightly larger errors while being
+    better, so never read RMSE without Pd beside it.
+
 <!-- notebook-code
 # Picture it: which targets each chain found (fraction of frames)
 import matplotlib.pyplot as plt
@@ -235,6 +244,11 @@ interferers on both sides, which this scene does not have). In uniform noise
 a correctly calibrated SO keeps `Pfa`, because `α` already allows for taking
 the minimum.
 
+!!! tip blip "Blip's key idea"
+    A false alarm! The horror. Instead of raising the threshold a smidge, find the
+    cause: the Hann window correlates neighbouring bins, so the training cells hold
+    fewer independent noise samples than `α` assumes.
+
 The cause is the one you met in tutorial 2, section 3: the Hann window makes
 neighbouring range bins partly correlated, so 8 training cells per side carry
 fewer *independent* noise samples than the formula for `α` assumes. CA,
@@ -255,6 +269,11 @@ version would compute `α` for the *effective* number of independent training
 cells that the window leaves, and might use SO only where the two windows
 disagree strongly (a sign of an interferer on one side) and CA elsewhere —
 and you would score it the same way.
+
+!!! tip blip "Blip's challenge"
+    Try taking the *larger* of the two halves in your plug-in (the textbook
+    greatest-of CFAR) and score it the same way. Expect fewer false alarms at
+    clutter edges but more weak targets lost to masking; let the numbers decide.
 
 ## 5. See it in Studio
 
@@ -287,6 +306,11 @@ instead of crashing the app.
 - Looked for problems instead of stopping at the good news, found extra
   false alarms in a quiet scene, and traced them to their physical cause
   (window-correlated training cells), not to a guess.
+
+!!! tip blip "Blip's recap"
+    Same frames, two chains, scored against truth: Pd rose from 0.82 to 1.00 and the
+    velocity error stayed a few hundredths of a Doppler bin. Then you hunted for the
+    downside too. *happy beeping*
 
 **Next:** [Tutorial 9](09_sar.md) — synthetic aperture radar: sharp images
 from a moving radar.

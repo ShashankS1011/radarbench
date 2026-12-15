@@ -13,6 +13,9 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- Blip, the RadarBench robot, is now a tutorial guide: a welcome and 4–5 tips in every tutorial and Colab
+  notebook, and an optional Studio panel (View > Blip) with context tips, result explanations (range and
+  velocity, and whether a difference is real or noise), an idle animation and a reduce-motion option.
 - `radarbench.inject`: synthetic target injection. Add noise-free simulated targets (FMCW, pulsed, CW, stepped,
   TDM-MIMO, PMCW) to a real recording, with strength set by SNR against the recording's own noise floor or by RCS
   through the radar equation and an ADC scale calibrated from a corner reflector (`calibrate_adc_scale`); clipping

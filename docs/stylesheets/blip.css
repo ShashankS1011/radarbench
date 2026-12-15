@@ -1,0 +1,12 @@
+/* Blip's face on tutorial tips (`!!! tip blip "..."`). */
+.md-typeset .admonition.blip,
+.md-typeset details.blip { border-color: #3ee6ff; }
+.md-typeset .blip > .admonition-title,
+.md-typeset .blip > summary { background-color: rgba(62, 230, 255, .1); }
+.md-typeset .blip > .admonition-title::before,
+.md-typeset .blip > summary::before {
+  -webkit-mask-image: none; mask-image: none;
+  background: url("../img/brand/blip_head.png") center / contain no-repeat;
+  image-rendering: pixelated;
+  width: 1.3rem; height: 1.3rem; left: .5rem; top: .5rem;
+}

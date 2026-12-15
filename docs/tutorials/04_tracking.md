@@ -26,6 +26,11 @@ Real objects move smoothly. A **tracker** exploits that: it predicts where each
 object should be in the next frame, compares with what was measured, and
 keeps a running best estimate.
 
+!!! tip blip "Blip's key idea"
+    Ping! A tracker is a patient guesser: predict where the object should be,
+    compare with the measurement, and blend the two by how much you trust each. One
+    noisy frame can fool you; forty frames rarely do.
+
 ## 2. The simplest filter: alpha–beta
 
 Follow one number, say the range of a target approaching at 2 m/s, measured
@@ -37,6 +42,11 @@ with 0.3 m of noise every 0.1 s. Each step:
 
 `α` and `β` (between 0 and 1) say how much to trust the new measurement. Small
 values smooth more but react slowly to manoeuvres.
+
+!!! tip blip "Blip's warning"
+    Heavy smoothing has a price: a target that suddenly turns is followed with a
+    lag. Smoothness and agility trade against each other, so always test a
+    manoeuvring target too, not just a steady one.
 
 ```python
 import numpy as np
@@ -123,6 +133,11 @@ in units of uncertainty) and ignores pairs beyond a gate. A new detection
 starts a *tentative* track; after 3 hits it is *confirmed*; after 3 misses it
 is dropped. That is how one-frame false alarms are rejected.
 
+!!! tip blip "Blip's key idea"
+    A false alarm! The horror. Luckily a one-frame ghost never collects 3 hits, so
+    it never becomes a confirmed track. Scope finds that the most relaxing rule in
+    radar.
+
 RadarBench's `Tracker` assigns detections to tracks with optimal global
 nearest neighbour (GNN) by default, and also offers JPDA for closely spaced
 targets and an IMM for manoeuvring ones; the [tracking guide](../tracking.md)
@@ -191,6 +206,11 @@ new measurement with its prediction, so a target that suddenly manoeuvres is
 followed with a lag; `sigma_a` (the expected acceleration) sets that
 trade-off.
 
+!!! tip blip "Blip's challenge"
+    Try `sigma_a=0.5` instead of `2.0` in the `Tracker(...)` line: the filter now
+    expects gentler acceleration, so it trusts its prediction more. Compare the
+    range *and* velocity errors against the truth again.
+
 ## 5. The payoff: full 2-D velocity
 
 ```python
@@ -222,6 +242,11 @@ for obj in (car, person):
     ax.plot(obj.x + obj.vx * tt, obj.y + obj.vy * tt, "k:", lw=1)
 ax.set_title("Tracks (solid) and true paths (dotted)"); plt.show()
 -->
+
+!!! tip blip "Blip's recap"
+    Doppler sees only the radial part of motion, but the tracker combined it with
+    how the bearing changed over time and recovered the car's full 2-D velocity: 8
+    m/s, mostly *sideways*. *happy beeping*
 
 ## What you did
 

@@ -71,6 +71,12 @@ to the radar and the sidelobes of strong targets all raise the local floor. A
 fixed threshold that is right in a quiet area makes a burst of false alarms in
 a noisy one, and one set for the noisy area misses weak targets elsewhere.
 
+!!! tip blip "Blip's key idea"
+    Ping! CFAR does not ask "is this cell bright?" but "is this cell bright
+    *compared with the noise around it*?". Measure the local noise, multiply by `α`,
+    and the false-alarm rate stays the one you asked for, in quiet places and noisy
+    ones.
+
 ## 3. Cell-averaging CFAR
 
 CFAR estimates the noise **locally**, separately for each "cell under test":
@@ -145,6 +151,12 @@ target leaves no ghost at v = 0; see theory section 5.) The price: anything
 truly at zero radial velocity disappears too, such as a person crossing
 exactly sideways.
 
+!!! tip blip "Blip's warning"
+    Clutter: my nemesis. Subtracting the average chirp deletes everything that does
+    not change from chirp to chirp, walls included, but also anything at exactly
+    zero radial velocity, such as a person crossing sideways. It is a notch at 0
+    m/s, not a magic wand.
+
 ```python
 def detect(raw, clutter_removal, cfar_fn):
     rd = orad.range_doppler(raw, radar, static_clutter_removal=clutter_removal)
@@ -198,6 +210,11 @@ a quiet place. But the car's energy in the training cells pushed the CA-CFAR
 noise estimate 16 dB *above* the real noise, so the threshold (estimate × α)
 ends up near 24 dB, above the child. The fix is a noise estimator that is not
 fooled by a few strong training cells.
+
+!!! tip blip "Blip's warning"
+    When a weak target vanishes next to a strong one, suspect masking before you
+    suspect the radar. Here the car lifted CA-CFAR's threshold to about 24 dB above
+    the noise, over the child's 15 dB echo.
 
 ### Step 3: ordered-statistic CFAR
 
@@ -278,6 +295,11 @@ car             1.00       0.00m      0.00m   -0.00m/s  0.00    0.01°
 child           1.00      -0.00m      0.00m   -0.04m/s  0.04    0.01°
 ```
 
+!!! tip blip "Blip's challenge"
+    A false alarm! The horror. Try `pfa=1e-3` instead of `1e-6` on the noise-only
+    frame: with 128 × 256 = 32,768 cells, about 33 noise cells per map should cross
+    the threshold. CFAR keeps exactly the promise you ask it to keep.
+
 ## What you did
 
 - Noise power is exponential, so a threshold `α × local noise` fixes the
@@ -293,6 +315,12 @@ child           1.00      -0.00m      0.00m   -0.04m/s  0.04    0.01°
 it; change `pfa` to `1e-3` and count the false alarms. In
 [Tutorial 8](08_studio_plugin.md) you will write your own CFAR and score it
 against these two.
+
+!!! tip blip "Blip's recap"
+    Noise power is exponential, so `α × local noise` fixes the false-alarm rate, and
+    OS-CFAR shrugs off a strong neighbour. Every mover landed within a fraction of a
+    bin in range *and* velocity; the child's 4 cm/s error is about an eighth of a
+    velocity bin. ...echo received.
 
 **Next:** [Tutorial 3](03_angle_point_clouds.md) — direction finding with
 several antennas, and 3-D point clouds.

@@ -71,6 +71,9 @@ version = {attr = "radarbench.__version__"}
 [tool.setuptools.packages.find]
 include = ["radarbench*"]
 
+[tool.setuptools.package-data]
+"radarbench.studio" = ["assets/*.png"]   # Blip's sprites for Studio
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 

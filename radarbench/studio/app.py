@@ -15,6 +15,7 @@ every finished frame is streamed back to the GUI through a Qt signal.
 from __future__ import annotations
 
 import math
+import re
 import sys
 import traceback
 from dataclasses import dataclass
@@ -24,8 +25,9 @@ import numpy as np
 from PySide6 import QtCore, QtGui, QtWidgets
 import pyqtgraph as pg
 
+from . import blip as blipmod
 from . import core
-from .help import ABOUT_HTML, STAGE_HELP, VIEW_HELP
+from .help import ABOUT_HTML, SAR_HELP_UI, STAGE_HELP, VIEW_HELP
 
 pg.setConfigOptions(imageAxisOrder="row-major", antialias=True, background="#15171c", foreground="#d0d4dc")
 
@@ -178,35 +180,6 @@ class ABWorker(QtCore.QThread):
 # --------------------------------------------------------------------------
 # chain panel
 # --------------------------------------------------------------------------
-
-
-SAR_HELP_UI = {
-    "method": ("Image former - how the echoes from all rail positions are combined into one picture.\n\n"
-               "For a point at (x, y) the distance from rail position x_p is sqrt((x - x_p)^2 + y^2); its echo "
-               "phase there is -4*pi*distance/wavelength. Adding every position's echo after undoing that phase "
-               "makes the point add up in phase only at its own pixel.\n"
-               "- backprojection: does exactly that, pixel by pixel; exact for any rail shape, slower.\n"
-               "- omega_k: the same physics done with FFTs (range migration + Stolt interpolation); fast, "
-               "assumes a straight, evenly spaced rail.\nPlugins of kind 'sar_image' appear here too."),
-    "window": ("Range window - taper on each echo before the range FFT.\n\n"
-               "No taper (rect) gives the sharpest peak (resolution c / 2B) but sidelobes only 13 dB down, so a "
-               "bright reflector can hide a faint one beside it. Hann pushes sidelobes to about -31 dB at the cost "
-               "of a peak about 1.6x wider. It acts along RANGE only: compare range_res_m and the range cut. (The "
-               "table's pslr_db is the worse of range and cross-range, and cross-range sidelobes are not tapered.)"),
-    "aperture": ("Aperture window - taper across the rail positions (cross-range).\n\n"
-                 "The rail acts like one long antenna; cutting it off sharply at both ends gives cross-range "
-                 "sidelobes only 13 dB below a bright reflector. A Hann taper weights the ends down: sidelobes drop "
-                 "to about -31 dB, but the peak becomes about 1.6x wider, so two reflectors close together in "
-                 "cross-range can merge into one. rect = no taper."),
-    "upsample": ("Upsample - zero-padding factor of the range FFT.\n\n"
-                 "Each pixel needs the echo at its exact distance, which usually falls between range bins. "
-                 "Padding the FFT gives a finer grid to interpolate on (sharper, more accurate image) at the cost "
-                 "of time. It does not improve true resolution, which is set by the bandwidth."),
-    "autofocus": ("Autofocus - estimate and remove phase errors from imperfect rail positions.\n\n"
-                  "If the radar's true position differs from the assumed one by a fraction of a wavelength, the "
-                  "phases no longer line up and the image blurs. Autofocus measures that residual phase from "
-                  "bright points in the image and corrects it."),
-}
 
 
 def _fmt_pfa(p: float) -> str:
@@ -1261,6 +1234,16 @@ class StudioWindow(QtWidgets.QMainWindow):
         m_file.addAction("Copy metrics table", self.copy_table)
         m_file.addSeparator()
         m_file.addAction("Quit", self.close)
+        # ---------------- Blip, the tutorial guide (dock panel, View menu toggle) ----------------
+        self.blip = blipmod.BlipDock(self)
+        self.addDockWidget(QtCore.Qt.RightDockWidgetArea, self.blip)
+        self.blip.setVisible(self.blip.remembered_visible())
+        m_view = self.menuBar().addMenu("&View")
+        m_view.addAction(self.blip.toggleViewAction())
+        m_view.addAction(self.blip.reduce_motion_action)
+        for chain, panel in (("A", self.chain_a), ("B", self.chain_b)):
+            blipmod.connect_chain_panel(panel, chain, self.blip_event)
+        QtCore.QTimer.singleShot(0, self.blip.arm)  # react only after start-up settings are applied
         m_help = self.menuBar().addMenu("&Help")
         m_help.addAction("How A/B testing works...", self.show_help)
         m_help.addAction("About RadarBench Studio", self.show_about)
@@ -1294,6 +1277,11 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.cur = 0
         self.n_total = 0
 
+    def blip_event(self, event: str, **ctx):
+        """Tell Blip what just happened (no-op until the window is fully built)."""
+        if getattr(self, "blip", None) is not None:
+            self.blip.on_event(event, **ctx)
+
     def log(self, text: str):
         if hasattr(self, "logbox"):
             self.logbox.appendPlainText(text)
@@ -1309,6 +1297,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         if i >= 0:
             self.scn_desc.setText(self.scenario.itemData(i, QtCore.Qt.ToolTipRole) or "")
             self.src_scn.setChecked(True)
+            self.blip_event("scenario", name=self.scenario.currentData(),
+                            desc=self.scenario.itemData(i, QtCore.Qt.ToolTipRole) or "")
 
     # ---------------- SAR ----------------
     def _sar_mode_changed(self, on: bool):
@@ -1319,6 +1309,8 @@ class StudioWindow(QtWidgets.QMainWindow):
         for w in (self.slider, self.b_play):
             w.setEnabled(not on)
         self._sar_label()
+        if on:
+            self.blip_event("sar_mode")
 
     def _sar_label(self):
         if self.sar_file is not None:
@@ -1337,6 +1329,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.src_sar.setChecked(True)
         self._sar_label()
         self.log(f"SAR recording selected: {path}")
+        self.blip_event("sar_recording", name=Path(path).name)
 
     def _make_sar_scene(self):
         from .. import sar
@@ -1352,6 +1345,7 @@ class StudioWindow(QtWidgets.QMainWindow):
             scene = self._make_sar_scene()
         except Exception as exc:
             self.log("ERROR opening the SAR data:\n" + core.explain_error(exc, []))
+            self.blip_event("error", error=f"{type(exc).__name__}: {exc}")
             return
         self.sar_scene_obj = scene
         self.sar_res = {"a": {}, "b": {}}
@@ -1393,6 +1387,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.log("ERROR forming the SAR image:\n" + msg)
         self._chain_problem = "SAR image failed: " + msg.split("\n")[0]
         self._show_problems()
+        self.blip_event("sar_failed", error=msg)
         for c, v in (("A", self.sar_a), ("B", self.sar_b)):
             if c not in self.sar_imgs:
                 v.set_message(f"chain {c} failed - see the log")
@@ -1400,6 +1395,7 @@ class StudioWindow(QtWidgets.QMainWindow):
     def _on_sar_done(self, res):
         self.log("\n" + core.format_sar_table(res["a"], res["b"]))
         self.log(core.sar_verdict(res["a"], res["b"]))
+        self.blip_event("sar_done", sa=res["a"], sb=res["b"])
 
     def _update_sar_table(self):
         sa, sb = self.sar_res.get("a", {}), self.sar_res.get("b", {})
@@ -1485,18 +1481,32 @@ class StudioWindow(QtWidgets.QMainWindow):
             self.plugin_problem.hide()
 
     def reload_plugins(self):
-        for line in self.plugins.reload():
+        lines = self.plugins.reload()
+        for line in lines:
             self.log(line)
         self._after_plugin_change()
+        self._blip_plugins(lines)
+
+    def _blip_plugins(self, lines):
+        """Blip: a plugin problem first (kindly), otherwise which stages were loaded."""
+        errors = [ln for ln in lines if ln.lstrip().startswith("ERROR")]
+        if errors:
+            self.blip_event("plugin_error", error=errors[0].strip())
+            return
+        stages = [m.group(1) for m in (re.search(r"loaded \S+: (.+)$", ln) for ln in lines) if m]
+        if stages:
+            self.blip_event("plugin_loaded", stages=", ".join(stages))
 
     def open_plugin(self, path: str | None = None):
         if not path:
             path, _ = QtWidgets.QFileDialog.getOpenFileName(self, "Open plugin", str(self.plugins.folder),
                                                             "Python (*.py)")
         if path:
-            for line in self.plugins.add(path):
+            lines = self.plugins.add(path)
+            for line in lines:
                 self.log(line)
             self._after_plugin_change()
+            self._blip_plugins(lines)
 
     def _update_watch(self):
         if not hasattr(self, "watcher"):
@@ -1540,6 +1550,7 @@ class StudioWindow(QtWidgets.QMainWindow):
             self.source_file = core.make_file_source(p)
         except Exception as exc:
             self.log(f"ERROR opening recording: {type(exc).__name__}: {exc}")
+            self.blip_event("error", error=f"{type(exc).__name__}: {exc}")
             QtWidgets.QMessageBox.warning(self, "Could not open recording", str(exc))
             return
         self.set_recording(p, self.source_file)
@@ -1557,6 +1568,7 @@ class StudioWindow(QtWidgets.QMainWindow):
                                f"{' - ' + dev if dev else ''} - {stages}{sign}")
         self.src_file.setChecked(True)
         self.log(f"recording ready: {p.path}")
+        self.blip_event("recording", name=Path(p.path).name)
 
     def _make_source(self):
         if self.src_file.isChecked():
@@ -1580,6 +1592,7 @@ class StudioWindow(QtWidgets.QMainWindow):
             source = self._make_source()
         except Exception as exc:
             self.log(f"ERROR: {exc}")
+            self.blip_event("error", error=str(exc))
             return
         self._reset_results()
         self.source = source
@@ -1602,11 +1615,14 @@ class StudioWindow(QtWidgets.QMainWindow):
         self.b_run.setEnabled(False)
         self.b_reload.setEnabled(False)
         self.b_stop.setEnabled(True)
+        self._stopped = False
+        self.blip_event("run_started")
         self.worker.start()
 
     def stop(self):
         if self.worker is not None:
             self.worker.stop()
+            self._stopped = True
             self.log("stopping after the current frame...")
 
     def is_running(self) -> bool:
@@ -1669,6 +1685,7 @@ class StudioWindow(QtWidgets.QMainWindow):
         first = msg.split("\n")[1] if "\n" in msg else msg
         self._chain_problem = f"Chain {chain} failed: {first}"
         self._show_problems()
+        self.blip_event("chain_failed", chain=chain, error=first)
         for c, view in (("A", self.rd_a), ("B", self.rd_b)):
             if c in chain:
                 view.set_message(f"chain {c} failed - see the log")
@@ -1697,6 +1714,9 @@ class StudioWindow(QtWidgets.QMainWindow):
             self.log("\n" + core.format_table(self.summary["A"], self.summary["B"],
                                                paired=getattr(self, "_paired", None)))
             self.log(self.verdict.text())
+            truth = core.has_truth(self.summary["A"]) or core.has_truth(self.summary["B"])
+            self.blip_event("run_done" if truth else "run_no_truth", sa=self.summary["A"], sb=self.summary["B"],
+                            paired=getattr(self, "_paired", None), stopped=getattr(self, "_stopped", False))
         if self._reload_pending:
             self._reload_pending = False
             self._auto_reload()
@@ -2109,4 +2129,5 @@ def run_gui(**kw) -> int:
         print(f"error: could not open the recording: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
     win.show()
+    QtCore.QTimer.singleShot(400, win.blip.maybe_welcome)  # non-modal hello from Blip (first runs only)
     return app.exec()

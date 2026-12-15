@@ -144,6 +144,35 @@ explanation. **Help → How A/B testing works** repeats the essentials.
 | Per-frame | detections (solid) and false alarms (dashed) per frame for both chains; the dotted line is the number of true targets. |
 | Log | plugin loading, errors (with line numbers), and the final table. |
 
+### Meet Blip (your guide)
+
+Blip is RadarBench's pixel-art lab robot. It lives in the panel on the right
+with Scope, its pet oscilloscope, and explains what you just did, one short
+idea at a time:
+
+| You do this | Blip tells you |
+|---|---|
+| open Studio | what A/B testing is: same data, two chains, so any difference comes from your change |
+| pick a scenario / open a recording | what is on screen, and whether there is truth to score against |
+| change a chain setting | what that stage does from first principles, and what the option you picked changes |
+| run A vs B | which chain did better on detections, false alarms, range error **and** velocity error, and whether each difference is real or within noise (the same tests the Metrics table uses) |
+| load a plugin | how to try it fairly (chain B only, chain A stock) |
+| switch to SAR | why a moving rail makes a sharp image, and why a still scene has no velocity to score |
+| hit an error | what happened, kindly, and what to try |
+
+**Next tip** cycles through general radar tips. Blip blinks now and then,
+Scope's trace wiggles, and Blip hops when a new tip appears.
+
+* **View > Blip** hides or shows the panel; Studio remembers your choice.
+* **View > Reduce motion** keeps Blip still (also remembered).
+* A welcome window may appear on the first starts. It never blocks the app;
+  tick **Don't show again** to stop it.
+* Blip works offline, uses no CPU while hidden or minimised, and does not
+  exist in batch mode (`--batch`).
+* The tip texts are a plain table in `radarbench/studio/blip.py` (`TIPS`); edit
+  them there. The stage explanations reuse the tooltip texts in
+  `radarbench/studio/help.py`, so tooltips and Blip never disagree.
+
 ---
 
 ## 4. Writing your own stage (a plugin)
