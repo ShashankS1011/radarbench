@@ -397,7 +397,12 @@ def inject_targets(
         sample would leave the ADC range; ``'warn'`` clips like the ADC would and warns;
         ``'ignore'`` clips silently (integer data) or leaves float data unclipped.
 
-    The returned array has the same shape and dtype as ``raw``.
+    Returns
+    -------
+    new_raw : numpy.ndarray
+        The recording plus the injected echoes, with the same shape and dtype as ``raw``.
+    record : InjectionRecord
+        The exact injected truth, for scoring with :func:`score`.
     """
     if snr_reference not in ("range_doppler", "sample"):
         raise ValueError("snr_reference must be 'range_doppler' or 'sample'")
