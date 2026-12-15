@@ -172,13 +172,19 @@ pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.05°
 
 Confirmed tracks vs truth
 target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-car             1.00      -0.02m      0.02m   -0.01m/s  0.01    0.08°
-pedestrian      1.00      -0.01m      0.01m   -0.00m/s  0.00    0.03°
+car             1.00      -0.00m      0.00m   -0.01m/s  0.01    0.08°
+pedestrian      1.00      -0.00m      0.00m    0.00m/s  0.00    0.03°
 ```
 
 The pedestrian is detected in every frame, the car in 97 % of frames (it
-was missed once); the tracks bridge that gap (Pd 1.00). Radial-velocity
-errors are about 1 cm/s for detections and tracks alike. The car's track has
+was missed once); the tracks bridge that gap (Pd 1.00). Range and
+radial-velocity errors are a few millimetres and about 1 cm/s for detections
+and tracks alike. Why not *better* for the tracks? Doppler is already so
+precise (millimetres per second) that, with `sigma_a=2.0` m/s² allowing the
+velocity to change by 0.2 m/s between frames, there is nothing left to
+average: the filter simply takes the Doppler. A target you know moves very
+steadily can be smoothed further with `motion="adaptive"` (see the
+[tracking guide](../tracking.md)). The car's track has
 a smaller angle error than its detections (0.08° against 0.12°) because the
 filter averages over frames. Smoothing has a price too: the filter blends each
 new measurement with its prediction, so a target that suddenly manoeuvres is
@@ -198,7 +204,7 @@ for tr in tracker.tracks:
 ```
 
 ```text
-track 1 (pedestrian): velocity (-0.48,  1.19) m/s, truth (-0.50,  1.20)
+track 1 (pedestrian): velocity (-0.47,  1.19) m/s, truth (-0.50,  1.20)
 track 2 (car       ): velocity ( 8.02, -2.03) m/s, truth ( 8.00, -2.00)
 ```
 

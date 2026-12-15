@@ -133,7 +133,7 @@ def form_image(scene: SARScene, method: str = "backprojection", window="hann", u
 def load_coffeecan_sar(path, step_m: float = 0.0508, preset: str | None = None, f_start: float | None = None,
                        f_stop: float | None = None, polarity: str | None = None, max_stop_s: float | None = None,
                        subtract_mean: bool = True, reverse: bool = False, x_grid=None, y_grid=None,
-                       **kw) -> SARScene:
+                       rail_direction: str | None = None, **kw) -> SARScene:
     """A SAR-mode coffee-can WAV as a :class:`SARScene` (truth None).
 
     The radar stops at rail positions ``step_m`` apart (2 inches in the MIT
@@ -148,13 +148,37 @@ def load_coffeecan_sar(path, step_m: float = 0.0508, preset: str | None = None, 
     otherwise paint a bright smear at short range; real scatterers change phase
     from stop to stop and survive.
 
-    ``reverse=True`` means the cart moved towards -x (right to left as seen from
-    behind the radar). The recording cannot tell which way the cart went, and the
-    only effect is a left-right mirror image; pick the one that matches the scene.
+    ``rail_direction`` says which way the cart moved during the recording, in the
+    image's own axes (x to the right as seen from behind the radar looking
+    down-range, y down-range):
+
+    * ``'+x'`` (default; also ``'left_to_right'``): the first stop is at the left
+      end of the rail and each later stop is ``step_m`` further right.
+    * ``'-x'`` (also ``'right_to_left'``): the cart started at the right end.
+
+    Why it matters, from first principles: a WAV file only stores stops in the
+    order they were recorded. Imaging needs each stop's *position*. A scatterer
+    at cross-range x0 is closest to the radar when the radar is at x0, so it is
+    focused at whichever x the loader assigned to the stops where it was closest.
+    Assign the stops in the wrong direction and every scatterer lands at -x0: a
+    perfect left-right mirror, still sharp, so the image *looks* fine. The
+    recording cannot tell the two cases apart; only you know which way you
+    pushed the cart. With the default, a reflector placed to the right of the
+    rail's centre appears at +x when the cart really moved left to right
+    (checked with a hand-written beat signal in ``tests/test_sar.py``).
+
+    MIT's published warehouse image (``preset='mit_example'``) matches
+    ``rail_direction='-x'``: MIT's script numbers the stops with increasing
+    cross-range ``Xa`` but its final ``fliplr(rot90(...))`` plots that axis
+    reversed, so its "Crossrange (ft)" axis points opposite to ``Xa``. That is a
+    plotting choice, not a processing error on either side (see docs/sar.md).
+
+    ``reverse=True`` is the older spelling of ``rail_direction='-x'`` and still works.
     Extra ``kw`` go to ``sar_positions``.
     """
     from .. import coffeecan as cc
 
+    direction = _rail_direction(rail_direction, reverse)
     p = dict(cc.PRESETS.get(preset, {})) if preset else {}
     if preset and preset not in cc.PRESETS:
         raise ValueError(f"unknown coffee-can preset {preset!r}; choose from {sorted(cc.PRESETS)}")
@@ -172,8 +196,8 @@ def load_coffeecan_sar(path, step_m: float = 0.0508, preset: str | None = None, 
         prof = prof - prof.mean(axis=0, keepdims=True)
     wf = cc.coffee_can_fmcw(f_start=f_start, f_stop=f_stop, ramp_s=ramp_s, fs=fs)
     pos = (np.arange(len(prof)) - (len(prof) - 1) / 2) * step_m
-    if reverse:
-        pos = pos[::-1].copy()
+    if direction == "-x":
+        pos = pos[::-1].copy()  # first recorded stop is at the right (+x) end
     if x_grid is None:
         x_grid = np.arange(-25.0, 25.0 + 1e-9, 0.25)
     if y_grid is None:
@@ -182,7 +206,23 @@ def load_coffeecan_sar(path, step_m: float = 0.0508, preset: str | None = None, 
                     f"{step_m * 100:.2f} cm apart, sweep {f_start / 1e6:.0f}-{f_stop / 1e6:.0f} MHz",
                     wf=wf, raw=prof, positions_x=pos, x_grid=np.asarray(x_grid, float),
                     y_grid=np.asarray(y_grid, float), truth=None,
-                    meta=dict(fs=fs, preset=preset, polarity=polarity, subtract_mean=subtract_mean, reverse=reverse))
+                    meta=dict(fs=fs, preset=preset, polarity=polarity, subtract_mean=subtract_mean,
+                              reverse=direction == "-x", rail_direction=direction))
+
+
+_DIRECTIONS = {"+x": "+x", "left_to_right": "+x", "-x": "-x", "right_to_left": "-x"}
+
+
+def _rail_direction(rail_direction, reverse: bool) -> str:
+    """Resolve ``rail_direction`` (and the older ``reverse`` flag) to '+x' or '-x'."""
+    if rail_direction is None:
+        return "-x" if reverse else "+x"
+    d = _DIRECTIONS.get(str(rail_direction).strip().lower())
+    if d is None:
+        raise ValueError(f"rail_direction must be one of {sorted(_DIRECTIONS)}, got {rail_direction!r}")
+    if reverse and d != "-x":
+        raise ValueError("reverse=True means rail_direction='-x'; pass only one of them")
+    return d
 
 
 # --------------------------------------------------------------------------

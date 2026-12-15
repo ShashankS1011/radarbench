@@ -3,6 +3,12 @@
 Thank you for helping. This page explains how to set up a development copy, what a good
 change looks like, and how releases are made. No prior open-source experience is assumed.
 
+**First time here?** Jump to [Good first issues](#4-good-first-issues): small, well-described
+tasks picked so you can make a useful change in an afternoon without knowing radar already.
+Have a real radar? [Adding a radar reader](#5-adding-a-radar-reader) and the
+["Help test my radar"](https://github.com/fahmeddd/radarbench/issues/new?template=device_support.yml)
+form are the most valuable things you can do for the project.
+
 ## 1. Set up a development copy
 
 ```bash
@@ -43,14 +49,73 @@ pull request, so a change that passes here will almost always pass there.
   positive velocity = moving away, axes x right / y boresight / z up.
 - Keep pull requests focused: one feature or fix per pull request is easiest to review.
 
-## 4. Pull requests
+## 4. Good first issues
+
+Issues labelled
+[`good first issue`](https://github.com/fahmeddd/radarbench/labels/good%20first%20issue)
+are small and self-contained, and say in their text what physics you need, which files to
+touch, and how to know you are done (the *acceptance criteria*, always including a test).
+Other labels tell you what kind of work it is: `docs` (writing and tutorials), `algorithm`
+(a signal-processing method), `device support` (reading a real radar's files) and
+`help wanted` (bigger, but we would love help).
+
+How to pick one up, step by step:
+
+1. **Comment on the issue** ("I'd like to try this") so two people do not do the same work.
+   A maintainer will reply and assign it to you. Questions are welcome in the same thread;
+   there are no silly ones.
+2. **Read the background it links.** Most issues point at one tutorial section or one
+   function. [Tutorial 1](docs/tutorials/01_first_frame.md) explains, from scratch, how a
+   radar measures range (echo delay turned into a beat frequency) and velocity (the echo's
+   phase stepping from chirp to chirp, the Doppler effect); almost everything else builds
+   on it.
+3. **Write the test first.** A test here checks the physics, not just that code runs:
+   simulate a target whose true range and velocity you chose, run your change, and assert
+   the result is within a fraction of a bin of the truth, for **range and velocity**. The
+   quickest pattern to copy is the README quickstart (`tests/test_readme_quickstart.py`
+   runs it) or section 5 of Tutorial 1.
+4. **Make the change, run the checks** in section 2, and open a pull request (section 6).
+   A draft pull request early on is fine and is a good way to ask for help.
+
+Not sure where to start? The docs label is the gentlest: reading a tutorial as a beginner
+and fixing whatever confused you is a real contribution.
+
+## 5. Adding a radar reader
+
+A *reader* (in the code, an *adapter*) turns one radar's files into RadarBench `Frame`
+objects, so the whole toolkit works on that radar unchanged. Every reader answers the same
+five questions about the bytes on disk: how big each number is and in which byte order;
+real or complex (I/Q) samples; in what order receivers, chirps and samples were written;
+what waveform made them (sets the range and velocity scales); and which way is positive.
+
+- **Start with the walk-through:** [Supported radars, section 4: add your own radar](docs/devices.md#4-tutorial-add-your-own-radar-about-50-lines)
+  builds a complete reader in about 50 lines and then tests it.
+- **The rules every reader follows** are in [docs/devices_contract.md](docs/devices_contract.md):
+  public documentation only (list it in `vendor_docs`), velocity **+ = moving away**, axes
+  x right / y boresight / z up, a `doppler_sign` option when the sign cannot be proven from
+  the documentation, optional dependencies imported lazily, and `hardware_verified = False`
+  until someone checks a real recording.
+- **Where things live:** readers are in `radarbench/devices/` (one file per family, for
+  example `omnipresense.py` for a simple speed sensor or `ti_mmwave.py` for raw ADC data)
+  and register themselves with `@register_device`. Their tests are in
+  `tests/test_devices_<family>.py`.
+- **The test that matters:** build a file byte-for-byte in the documented format (simulate
+  a target with `radarbench.simulate_frame`, encode it), read it back with your reader, run
+  `RadarPipeline`, and check range **and velocity** against the truth. A velocity with the
+  wrong sign is the most common bug in a new reader, and a range-only test will not catch it.
+- **Have the radar itself?** Record a known target (something at a measured distance,
+  ideally moving at a known speed) and report what you got with the
+  ["Help test my radar"](https://github.com/fahmeddd/radarbench/issues/new?template=device_support.yml)
+  form. That is how a reader earns `hardware_verified = True`.
+
+## 6. Pull requests
 
 1. Fork the repository on GitHub and create a branch: `git checkout -b my-change`.
 2. Make the change with its test; run the checks above.
 3. Add a line under `## [Unreleased]` in `CHANGELOG.md`.
 4. Push and open a pull request. Describe what changed and how you tested it.
 
-## 5. Releasing (maintainers)
+## 7. Releasing (maintainers)
 
 ### One-time setup
 
@@ -94,7 +159,7 @@ The Studio apps are not code-signed (signing certificates cost money). First lau
 Windows shows "Windows protected your PC" (click **More info -> Run anyway**); macOS says the
 app "cannot be opened" (right-click the app -> **Open** -> **Open**).
 
-## 6. Building the Studio app yourself
+## 8. Building the Studio app yourself
 
 ```bash
 python -m pip install ".[studio,hdf5]" pyinstaller

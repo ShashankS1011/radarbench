@@ -135,6 +135,17 @@ class Track:
         return float(np.sum(np.linalg.norm(np.diff(self.positions, axis=0), axis=1)) / np.ptp(self.times))
 
     @property
+    def velocity_x(self) -> float:
+        """Mean velocity along +x, m/s, *with its sign*: positive if the platform moved towards
+        +x (left to right, seen from behind the radar looking down-range), negative if it moved
+        towards -x. Unlike :attr:`speed`, the sign is kept, because the direction of travel
+        decides which way a moving target is displaced (:func:`~radarbench.sar.moving_target_shift`).
+        """
+        if len(self) < 2 or np.ptp(self.times) == 0:
+            return 0.0
+        return float((self.positions[-1, 0] - self.positions[0, 0]) / (self.times[-1] - self.times[0]))
+
+    @property
     def length(self) -> float:
         """Synthetic-aperture length: path length plus one step (each position 'owns' one step)."""
         if len(self) < 2:

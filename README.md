@@ -27,46 +27,64 @@ reviewed its development. Developed with AI-assisted coding.
 - **Documentation site:** <https://fahmeddd.github.io/radarbench/>
 - **Docs in the repository:** [tutorials](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md), [theory](https://github.com/fahmeddd/radarbench/blob/main/docs/theory.md),
   [supported radars](https://github.com/fahmeddd/radarbench/blob/main/docs/devices.md), [Studio guide](https://github.com/fahmeddd/radarbench/blob/main/docs/studio.md),
-  [SAR guide](https://github.com/fahmeddd/radarbench/blob/main/docs/sar.md),
+  [SAR guide](https://github.com/fahmeddd/radarbench/blob/main/docs/sar.md), [target injection guide](https://github.com/fahmeddd/radarbench/blob/main/docs/injection.md),
   [references](https://github.com/fahmeddd/radarbench/blob/main/docs/references.md)
 
 ---
 
-## 30-second quickstart
+## Quickstart
 
 ```bash
-pip install radarbench                 # the toolkit (NumPy only)
-pip install "radarbench[plot]"         # + matplotlib plots
-pip install "radarbench[studio]"       # + RadarBench Studio (PySide6, pyqtgraph)
+pip install "git+https://github.com/fahmeddd/radarbench"   # NumPy is the only dependency
 ```
 
-From source (to follow the tutorials or contribute): clone the repository and
-run `pip install -e ".[dev]"` in its folder.
+(`pip install radarbench` from PyPI is coming soon. Extras: `[plot]` for matplotlib
+plots, `[studio]` for RadarBench Studio. To follow the tutorials or contribute, clone
+the repository and run `pip install -e ".[dev]"` in its folder.)
+
+Simulate a 77 GHz radar looking down a street, detect what is there, and check
+every detection against the truth, for **range and velocity**:
 
 ```python
-import radarbench as orad
+import radarbench as rb
 
-# A 77 GHz car radar with 8 receive antennas
-radar = orad.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
-                  sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
-
-# A pedestrian 12 m away, walking away at 1.4 m/s, 10 degrees to the left
-person = orad.Target(range=12, velocity=1.4, angle_deg=-10, snr_db=0, label="pedestrian")
-raw = orad.simulate_frame(radar, [person], rng=0)   # or a real recording: same array shape
-
-result = orad.RadarPipeline(radar).process(raw)     # clutter removal, FFTs, CFAR, angle
-for d in result.detections:
-    print(f"range {d.range:.2f} m   velocity {d.velocity:+.2f} m/s   angle {d.angle_deg:+.1f} deg")
-
-truth = person.at(radar.dwell_time / 2)              # where it was mid-frame
-print(orad.report([orad.match_detections(result.detections, [truth])]))   # range AND velocity error
+# A 77 GHz car radar (FMCW: frequency-swept "chirps") with 8 receive antennas
+radar = rb.FMCW(fc=77e9, bandwidth=1.2e9, chirp_duration=40e-6, idle_time=10e-6,
+                sample_rate=10e6, n_samples=256, n_chirps=128, n_rx=8)
+street = [rb.Target(range=12, velocity=1.4, angle_deg=-10, snr_db=0, label="pedestrian"),
+          rb.Target(range=22, velocity=4.5, angle_deg=20, snr_db=5, label="cyclist"),
+          rb.Target(range=30, velocity=-11, angle_deg=5, snr_db=10, label="car")]  # + = moving away
+raw = rb.simulate_frame(radar, street, rng=0)       # raw ADC cube, same shape a real radar gives
+result = rb.RadarPipeline(radar).process(raw)       # FFTs -> CFAR detection -> angle
+truth = [t.at(radar.dwell_time / 2) for t in street]  # where each one was mid-frame
+for m, t in zip(rb.match_detections(result.detections, truth), truth):
+    print(f"{t.label:<10} range {t.range + m.range_error:6.3f} m (truth {t.range:6.3f})  "
+          f"velocity {t.velocity + m.velocity_error:+7.3f} m/s (truth {t.velocity:+7.3f})")
 ```
 
 ```text
-range 12.01 m   velocity +1.40 m/s   angle -10.0 deg
-target            Pd  range bias  range rms  vel bias  vel rms  ang rms
-pedestrian      1.00       0.00m      0.00m   -0.00m/s  0.00    0.02°
+pedestrian range 12.004 m (truth 12.004)  velocity  +1.395 m/s (truth  +1.400)
+cyclist    range 22.011 m (truth 22.014)  velocity  +4.497 m/s (truth  +4.500)
+car        range 29.967 m (truth 29.965)  velocity -11.004 m/s (truth -11.000)
 ```
+
+Range is right to a few millimetres and velocity to a few millimetres per second,
+although each range "bin" of this radar is 19.5 cm wide and each velocity bin
+30 cm/s: the pipeline interpolates between bins. Range comes from how long the echo
+takes to return; velocity comes from how the echo's phase shifts from one chirp to
+the next (the Doppler effect). [Tutorial 1](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/01_first_frame.md)
+derives both from scratch. `tests/test_readme_quickstart.py` runs this block and
+checks it still prints these numbers.
+
+<p align="center">
+  <img src="docs/img/readme_range_doppler.gif" alt="Animated range-Doppler map: a car approaches the radar over several frames; a detection box follows it, with a caption comparing measured and true range and velocity" width="720">
+</p>
+
+The map above is a **range-Doppler map**, the radar's basic picture: distance across,
+radial speed up, brightness = echo strength. A car drives towards the radar (negative
+velocity) while a pedestrian walks away; each orange box is what the detector found, and
+the caption compares the car's measured range and velocity with the truth every frame.
+Made by [`scripts/make_readme_gif.py`](https://github.com/fahmeddd/radarbench/blob/main/scripts/make_readme_gif.py).
 
 Every stage is also a function you can call on its own, cv2-style:
 
@@ -99,6 +117,7 @@ tutorial in your browser with nothing to install (the notebooks in
 | 7 | [Reading a real recording](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md) | AERIS-10, TI DCA1000 and CW-module WAV files, known-target checks | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/07_real_recordings.ipynb) |
 | 8 | [Writing a Studio plug-in](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/08_studio_plugin.md) | A/B testing a new CFAR against the stock one | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/08_studio_plugin.ipynb) |
 | 9 | [Synthetic aperture radar (SAR)](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/09_sar.md) | images from a moving radar: backprojection vs omega-k, moving targets, autofocus | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/09_sar.ipynb) |
+| 10 | [Injecting synthetic targets](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/10_injection.md) | add known-truth targets to a real recording; score detection, range AND velocity; Pd vs SNR; ADC clipping | [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/fahmeddd/radarbench/blob/main/notebooks/10_injection.ipynb) |
 
 ---
 
@@ -244,7 +263,8 @@ pip install -e ".[docs]" && mkdocs build --strict   # the documentation site
 Examples in `examples/` (run from the repository folder): `toolbox_tour.py`,
 `coffee_can.py`, `all_radars.py`, `point_cloud_3d.py`,
 `micro_doppler_classify.py`, `track_targets.py`, `real_data.py`, and Studio
-plug-ins in `examples/plugins/`. See [CONTRIBUTING.md](https://github.com/fahmeddd/radarbench/blob/main/CONTRIBUTING.md).
+plug-ins in `examples/plugins/`. See [CONTRIBUTING.md](https://github.com/fahmeddd/radarbench/blob/main/CONTRIBUTING.md),
+and [ROADMAP.md](https://github.com/fahmeddd/radarbench/blob/main/ROADMAP.md) for what's coming next.
 
 ---
 

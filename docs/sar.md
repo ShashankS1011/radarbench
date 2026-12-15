@@ -151,15 +151,23 @@ Two practical rules the tests confirmed:
 A target moving *radially* at v_r (positive = receding) adds `v_r t` to its
 range history. Over the aperture that is the same linear range change a
 stationary target a distance `R v_r / V` further back along the track would
-have (V = platform speed). So the image shows it displaced in cross-range by
+have (V = platform velocity along +x). So the image shows it displaced in cross-range by
 
     delta_x = - R v_r / V
 
 (the famous "train off the track"). Turned round, a measured shift gives the
 target's radial velocity: `v_r = -delta_x V / R`
-(`sar.radial_velocity_from_shift`). V comes from the track's own positions and
-timestamps (`Track.speed`), so check it against the platform's true speed as
-well. For the walker in tutorial 9 the predicted and measured shifts agree to
+(`sar.radial_velocity_from_shift`).
+
+Why the minus sign, and why V has a sign: the image puts every scatterer where
+its range stops changing (zero Doppler). For a still scatterer that is the point
+of the track closest to it. A receding target's range keeps growing by v_r every
+second, so its range only stops changing while the platform is still moving
+*towards* it fast enough to cancel that: `R v_r / V` *before* the closest point,
+i.e. behind it in the direction of travel. A platform driving towards -x
+(V < 0) therefore shifts the same target the other way. Use the *signed*
+velocity `Track.velocity_x` (positive for +x travel), not the unsigned
+`Track.speed`, and check it against the platform's true velocity as well. For the walker in tutorial 9 the predicted and measured shifts agree to
 the millimetre and the recovered velocity is 0.500 m/s against 0.5 truth.
 
 ## 8. Checking an image against theory
@@ -186,7 +194,7 @@ Doppler, and Synthetic Aperture Radar Imaging*, Gregory L. Charvat, 2011,
 licensed CC BY-NC-SA). RadarBench does not include the data or any of MIT's
 code; MIT's scripts were read only for the radar's parameters. To try it,
 download the SAR files from MIT OCW and run
-`sar.load_coffeecan_sar("towardswarehouse.wav", preset="mit_example", reverse=True)`
+`sar.load_coffeecan_sar("towardswarehouse.wav", preset="mit_example", rail_direction="-x")`
 (tutorial 9, section 5). The test
 `test_mit_warehouse_recording_matches_mits_published_image` runs when the
 environment variable `RADARBENCH_MIT_COFFEECAN_DIR` points at the files.
@@ -204,9 +212,11 @@ across the sweep, mean over positions removed as MIT does):
   three that do not match, two are a pair near the centre at about 240 ft where our
   image has a bright cluster too, but not among its 15 brightest peaks, and one
   lies 10 ft from a matched cluster.
-* **Left and right.** Our image matches MIT's when mirrored left-right
-  (`reverse=True`). The recording cannot say which way the cart moved, and
-  conventions for the sign of cross-range differ; the mirror is the only effect.
+* **Left and right.** With `rail_direction="-x"` our image lines up with MIT's
+  figure as plotted (7 of MIT's 8 brightest blobs within 2 ft of one of our 15
+  brightest peaks, both algorithms); with the default `"+x"` it is the exact
+  mirror image (0 of 8 match until x is flipped). Why, and which one is "right",
+  is explained in the next section.
 * **Omega-k agrees with backprojection**: the same 15 brightest peaks, at the
   same places. Omega-k leaves the corners near the radar dark, the "cone" also
   visible in MIT's image: with 2-inch steps the unaliased look angles stop at
@@ -221,9 +231,52 @@ across the sweep, mean over positions removed as MIT does):
   point-target theory; widths slightly *below* the cross-range theory come from
   several scatterers interfering inside one blob.
 
+## Which way is left? The rail direction
+
+**The axes.** RadarBench images use x to the *right* as seen from behind the
+radar looking down-range, y *down-range* (away from the radar) and z up. A
+target at +x is to the right of the rail's centre.
+
+**What decides left and right.** A scatterer at cross-range x0 is closest to the
+radar when the radar is at x0. Image formation (backprojection or omega-k) puts
+it wherever the antenna *positions you supply* say the radar was when it was
+closest. So the image is only as right as those positions. That has been checked
+from first principles: a real beat signal written out by hand from the physics
+(`cos(2 pi (f0 tau + S tau t - S tau^2 / 2))`, not the library's simulator), a
+target 3 m to the right and one 2 m to the left, and the cart moving either way.
+Given the true positions, both algorithms put both targets on their own side,
+within 1 cm of truth (a cross-range cell is 63 cm there) and within 1 cm of each
+other (`tests/test_sar_direction.py`).
+
+**What a recording cannot tell you.** A coffee-can WAV stores the stops in the
+order they were recorded, not where they were. The loader has to assume which
+way the cart went: `rail_direction="+x"` (the default: first stop at the left
+end, cart pushed left to right) or `"-x"` (first stop at the right end). If the
+assumption is wrong, every scatterer appears at -x0 instead of x0: a perfect
+left-right mirror image that is still sharp, so nothing *looks* wrong. Only the
+person who pushed the cart knows; pick the direction you actually used.
+
+**Why MIT's figure is the mirror of the default.** MIT's script numbers the
+stops with increasing cross-range `Xa` in recording order, exactly as our
+default does, and its processing puts a target at +`Xa`. The mirror comes in the
+last plotting step: the image is turned with `rot90` and then flipped with
+`fliplr` before it is drawn, and that flip reverses the cross-range columns.
+Simulated targets at +9 m and -4 m along `Xa`, put through the same steps,
+appear at -29 ft and +13 ft on MIT's "Crossrange (ft)" axis. So MIT's axis points
+*against* the direction of travel. Neither processing is wrong; they differ in
+which way the plot is drawn, which is the same as saying MIT's figure is
+correct if the cart was pushed right to left. Choosing `rail_direction="-x"`
+reproduces the figure as MIT published it.
+
+**Direction also matters for moving targets.** For still scatterers only the
+positions matter. A moving target's shift `-R v_r / V` flips sign with the
+direction of travel (section 7), which `tests/test_sar_direction.py` checks for
+both directions (shift within 0.1 mm of the prediction, radial velocity within
+0.001 m/s of truth, backprojection and omega-k within 0.1 mm of each other).
+
 ## What is checked, and how well
 
-Every row is a test in `tests/test_sar.py` (fixed seeds).
+Every row is a test in `tests/test_sar.py` or `tests/test_sar_direction.py` (fixed seeds).
 
 | Claim | Prediction | Measured (tolerance) |
 |---|---|---|
@@ -240,6 +293,9 @@ Every row is a test in `tests/test_sar.py` (fixed seeds).
 | far-field model vs exact | displacement about x^2 / 2R | within 35 % |
 | 4-inch rail at 2.45 GHz | ghosts at sin theta = +/-0.60 | within 0.01 |
 | moving target | delta_x = -R v_r / V | within 2 %; v_r recovered within 2 %; platform speed within 0.1 % |
+| moving target, either travel direction | delta_x = -R v_r / V, V signed | within 1 % (BP and omega-k); v_r within 0.005 m/s; V exact |
+| left/right, hand-written beat signal | target at +x stays at +x | within 5 % of a cell, BP and omega-k, cart moving +x or -x |
+| wrong rail direction | exact mirror x -> -x | within 5 % of a cell |
 | PGA, injected error (18 rad quadratic + cubic + 0.3 rad random) | residual 0 | < 0.1 rad RMS |
 | PGA after track errors | true-track image | width within 5 %, PSLR within 1.5 dB (polar format); width within 10 % (backprojection) |
 | extended patch | speckle: std/mean of intensity = 1 | within 0.25 |

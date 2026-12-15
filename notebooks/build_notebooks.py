@@ -84,9 +84,9 @@ def _fix_links(text: str) -> str:
 
 
 def package_name(md: str) -> str:
-    m = re.search(r"^import (\w+) as orad\b", md, re.M)
+    m = re.search(r"^import (\w+) as (?:orad|rb)\b", md, re.M)
     if not m:
-        raise SystemExit("tutorial has no 'import <package> as orad' line")
+        raise SystemExit("tutorial has no 'import <package> as orad' (or 'as rb') line")
     return m.group(1)
 
 

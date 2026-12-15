@@ -157,6 +157,71 @@ R), K is large: trust the measurement. If the prediction is sharp and the
 measurement noisy, K is small: trust the prediction. After the update P
 shrinks, because we have learnt something.
 
+**Iterating the update (finding T3).** The tangent in section 3 is drawn at the
+*predicted* state. For range and angle that is fine, but radial velocity
+`v_r = (x·vx + y·vy) / r` bends sharply while the cross-range velocity is still
+unknown. One straight jump along the tangent also slides the position sideways,
+which turns the line of sight, so the updated track's own `v_r` no longer
+equals the Doppler it was just given. Until v0.4 this made tracked radial
+velocity ~20x *worse* than the raw Doppler on the bench street scene (0.082 m/s
+against 0.004 m/s), almost all of it in the first frames of each track.
+`radarbench` now repeats the update, each time drawing the tangent at the
+newest estimate, until the state stops moving (the *iterated EKF*, a
+Gauss-Newton fit of "close to the prediction" and "close to the measurement";
+Bell & Cathey 1993). Now the track agrees with a precise Doppler measurement:
+
+| bench scene (default tracker) | raw Doppler | tracked, plain EKF (old) | tracked, iterated (now) |
+|---|---|---|---|
+| street_77ghz, radial-velocity RMSE | 0.0044 m/s | 0.082 m/s | 0.0041 m/s |
+| street_77ghz, range RMSE | 0.0026 m | 0.031 m | 0.0025 m |
+| crowded_street_77ghz, radial-velocity RMSE | 0.0043 m/s | 0.107 m/s | 0.0044 m/s |
+| crowded_street_77ghz, range RMSE | 0.0032 m | 0.033 m | 0.0032 m |
+
+`iterations=1` gives the old plain EKF back, for comparison.
+
+**Which noise to believe.** The pipeline gives every detection its own
+`range_std` and `velocity_std` (from its SNR); the tracker uses them, and its
+own `range_std` / `velocity_std` only for detections without them. It does
+*not* use the per-detection `angle_std_deg`: that is the estimator noise alone
+(~0.03° on a strong target) and leaves out calibration and motion during the
+dwell, and trusting it made 2-D positions worse. The tracker's `angle_std_deg`
+is used instead.
+
+**Process noise shape.** The random acceleration is modelled as continuous
+white noise, so a frame's surprise in position and in velocity are strongly but
+not *perfectly* correlated. The older "constant acceleration within each frame"
+model allowed only one exact mix of the two; with millimetre range and mm/s
+Doppler, an accelerating target's detections then fell outside the gate.
+
+**Can the tracker beat the raw Doppler?** Only if it is told the target moves
+steadily. With the default `sigma_a = 3` m/s² and 0.1 s frames, the velocity
+may change by 0.3 m/s between frames — a hundred times a typical Doppler error
+of a few mm/s — so the best the filter can do is take the latest Doppler:
+tracked radial velocity then equals the raw Doppler, no better and no worse.
+`motion="adaptive"` runs an IMM (section 7) of a quiet constant-velocity model
+(`sigma_a / 30`), an agile one (`sigma_a`) and a turn model: on a steady target
+the quiet one wins and averages the Doppler over many frames; when the target
+accelerates or turns the others take over. Measured in
+`tests/test_tracking_velocity.py` (77 GHz FMCW, 0.1 s frames, 3 seeds, from the
+first confirmed frame, raw and tracked on the same frames):
+
+| target | motion | range RMSE raw / tracked | radial-velocity RMSE raw / tracked |
+|---|---|---|---|
+| steady, radial | `"cv"` (default) | 2.2 / 2.0 mm | 2.2 / 2.2 mm/s |
+| steady, crossing | `"cv"` | 2.9 / 2.2 mm | 9.6 / 9.5 mm/s |
+| noisy crossing (-28 dB) | `"cv"` | 9.2 / 6.8 mm | 18.7 / 18.7 mm/s |
+| noisy crossing (-28 dB) | `"adaptive"` | 9.2 / 6.0 mm | 18.7 / 12.4 mm/s |
+| 2 m/s² acceleration | `"cv"` | 2.5 / 2.4 mm | 8.7 / 8.7 mm/s |
+| 2 m/s² acceleration | `"adaptive"` | 2.5 / 2.1 mm | 8.7 / 10.8 mm/s |
+| 2 m/s² turn | `"cv"` | 2.9 / 2.8 mm | 7.5 / 7.6 mm/s |
+| 2 m/s² turn | `"adaptive"` | 2.9 / 3.0 mm | 7.5 / 11.7 mm/s |
+
+The price of `"adaptive"`: when a manoeuvre starts the quiet model is in charge
+for a frame or two and lags (worst error 36 mm/s, under a fifth of the 0.2 m/s
+one frame of 2 m/s² adds), and short scenes with the pessimistic default
+`angle_std_deg` show larger 2-D position errors while it converges. That is
+why it is not the default.
+
 ## 7. Manoeuvres and the IMM
 
 A single motion model is always a compromise. A quiet CV model (small
@@ -318,12 +383,13 @@ error is NaN), or as `TruthPoint(label, x, y, vx, vy)`.
 | parameter | what it means physically | default |
 |---|---|---|
 | `sigma_a` | how hard targets accelerate, m/s² | 3.0 |
-| `range_std`, `angle_std_deg`, `velocity_std` | radar measurement noise | 1.0 m, 1.5°, 0.3 m/s |
+| `range_std`, `angle_std_deg`, `velocity_std` | radar measurement noise (range and velocity: only for detections without their own) | 1.0 m, 1.5°, 0.3 m/s |
 | `gate` | d² threshold (99 % of true detections) | 11.34 |
 | `confirm_hits`, `confirm_window` | M-of-N confirmation | 3, 5 |
 | `max_misses` | coasting frames before deletion | 3 |
 | `association` | `"gnn"`, `"jpda"` or `"nn"` | `"gnn"` |
-| `motion` | `"cv"`, `"ct"`, `"imm"`, a model or an `IMM` | `"cv"` |
+| `motion` | `"cv"`, `"ct"`, `"imm"`, `"adaptive"`, a model or an `IMM` | `"cv"` |
+| `iterations` | passes of the iterated EKF update (1 = plain EKF) | 10 |
 | `pd`, `clutter_density` | detection probability, false alarms per m·rad·m/s | 0.9, 1e-3 |
 
 ## References
@@ -333,6 +399,8 @@ error is NaN), or as `TruthPoint(label, x, y, vx, vy)`.
   coordinated turn §11.7, IMM §11.6, NEES/NIS §5.4, PDA/JPDA).
 - S. Blackman, R. Popoli, *Design and Analysis of Modern Tracking Systems*,
   Artech House, 1999 (track score, M-of-N, GNN).
+- B. M. Bell, F. W. Cathey, "The iterated Kalman filter update as a
+  Gauss-Newton method", IEEE TAC 38(2), 1993.
 - H. A. P. Blom, Y. Bar-Shalom, "The interacting multiple model algorithm for
   systems with Markovian switching coefficients", IEEE TAC 33(8), 1988.
 - T. E. Fortmann, Y. Bar-Shalom, M. Scheffe, "Sonar tracking of multiple

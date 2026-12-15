@@ -271,7 +271,7 @@ class ChainPanel(QtWidgets.QGroupBox):
         self._row(form, "Doppler window", self.dwin, "doppler_window")
         self.assoc, self.motion = QtWidgets.QComboBox(), QtWidgets.QComboBox()
         self.assoc.addItems(["gnn", "jpda", "nn"])
-        self.motion.addItems(["cv", "ct", "imm"])
+        self.motion.addItems(["cv", "ct", "imm", "adaptive"])
         for label, wdg, key in (("Tracker association", self.assoc, "association"),
                                 ("Tracker motion", self.motion, "motion")):
             wdg.setToolTip(core.TRACKER_HELP[key])

@@ -81,7 +81,7 @@ def test_relative_links_resolve(path):
 
 
 def test_readme_quickstart_runs(tmp_path, monkeypatch):
-    """The README's first code block is the 30-second quickstart: it must run as printed."""
+    """The README's first code block is the Quickstart: it must run as printed."""
     monkeypatch.chdir(tmp_path)
     blocks = CODE.findall((ROOT / "README.md").read_text(encoding="utf-8"))
     assert blocks, "README has no python block"

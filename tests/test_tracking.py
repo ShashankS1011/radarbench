@@ -337,12 +337,14 @@ def test_ekf_is_consistent_nees_and_nis_inside_chi_square_bounds():
 
 def test_second_order_terms_fix_early_overconfidence():
     """Doppler multiplies position by velocity; with the cross-range velocity
-    still unknown right after birth, a first-order EKF is overconfident."""
-    def early_nees(second_order):
+    still unknown right after birth, a first-order EKF is overconfident. The
+    plain (non-iterated) EKF shows it; the default iterated update with the
+    second-order spread in its covariance stays consistent."""
+    def early_nees(second_order, iterations=1):
         tot = np.zeros(8)
         for run in range(100):
             rng = np.random.default_rng(run)
-            trk = tracker(confirm_hits=1, gate=1e6, second_order=second_order)
+            trk = tracker(confirm_hits=1, gate=1e6, second_order=second_order, iterations=iterations)
             for k in range(8):
                 x = (-20 + 5 * k * DT, 40.0, 5.0, 0.0)
                 trk.update([det_of(*x, rng)], k * DT)
@@ -351,6 +353,7 @@ def test_second_order_terms_fix_early_overconfidence():
     lo, hi = chi2_interval(4, 600)
     assert early_nees(False) > 2 * hi
     assert lo * 0.9 < early_nees(True) < hi * 1.2
+    assert lo * 0.9 < early_nees(True, iterations=10) < hi * 1.2  # the default update
 
 
 # ---------------------------------------------------------------------------

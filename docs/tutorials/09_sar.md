@@ -101,9 +101,12 @@ Now a 77 GHz automotive radar on a car driving past at about 70 km/h, looking
 sideways. One object is parked; a person 22 m away walks *away* at 0.5 m/s.
 Walking away adds `v_r t` to their distance over the aperture, which is exactly
 the range change a parked object *further along the road* would show. So SAR
-draws the walker shifted along the road by `-R v_r / V` (V = platform speed).
-Measuring that shift gives the walker's radial velocity, and the platform speed
-comes from the track's own positions and timestamps.
+draws the walker shifted along the road by `-R v_r / V`. Here V is the
+platform's velocity along +x *with its sign*: positive when the car drives
+towards +x (left to right), negative when it drives the other way, and then the
+shift flips too. Measuring the shift gives the walker's radial velocity, and the
+platform velocity comes from the track's own positions and timestamps
+(`Track.velocity_x`).
 
 ```python
 from radarbench.simulate import CartesianTarget
@@ -116,14 +119,14 @@ scene = [CartesianTarget(x=0.0, y=20.0, snr_db=0),          # parked: stationary
          CartesianTarget(x=0.3, y=22.0, vy=0.5, snr_db=0)]  # walking away at 0.5 m/s
 raw77 = sar.simulate_sar(car_radar, car, scene, rng=2)
 
-v_used = car.speed                                          # from the track's positions and timestamps
+v_used = car.velocity_x                                     # signed, from the track's positions and timestamps
 shift_pred = sar.moving_target_shift(22.0, 0.5, v_used)      # -R v_r / V
 xg, yg = np.arange(-1, 1, 0.005), np.arange(21.5, 22.5, 0.01)
 img77 = sar.backproject(raw77, car_radar, car, xg, yg)
 seen = sar.impulse_response(img77, xg, yg, near=(0.3 + shift_pred, 22.0), radius=(0.3, 0.3))
 shift = seen["x"] - 0.3
 vr_est = sar.radial_velocity_from_shift(shift, 22.0, v_used)
-print(f"platform speed used : {v_used:.3f} m/s   (truth {v_true:.3f} m/s)")
+print(f"platform velocity   : {v_used:+.3f} m/s  (truth {v_true:+.3f} m/s)")
 print(f"cross-range shift   : {shift * 100:.1f} cm   (predicted -R*v_r/V = {shift_pred * 100:.1f} cm)")
 print(f"radial velocity     : {vr_est:.3f} m/s  (truth 0.500 m/s)")
 print(f"range               : {seen['y']:.3f} m   (truth 22.000 m)")
@@ -133,14 +136,14 @@ assert abs(seen["y"] - 22.0) < 0.02                         # and range vs truth
 ```
 
 ```text
-platform speed used : 19.467 m/s   (truth 19.467 m/s)
+platform velocity   : +19.467 m/s  (truth +19.467 m/s)
 cross-range shift   : -56.5 cm   (predicted -R*v_r/V = -56.5 cm)
 radial velocity     : 0.500 m/s  (truth 0.500 m/s)
 range               : 22.006 m   (truth 22.000 m)
 ```
 
 The image says the walker moves away at 0.500 m/s, exactly the truth, and the
-platform speed used matches the true speed. Note the direction: receding
+platform velocity used matches the true velocity. Note the direction: receding
 targets shift *backwards* (against the direction of travel), approaching ones
 forwards. (This simple formula is for a target near broadside, as here.)
 
@@ -207,7 +210,7 @@ The recording is not bundled with RadarBench (its licence is non-commercial);
 download it from MIT OCW, then:
 
 ```py
-scene = sar.load_coffeecan_sar("towardswarehouse.wav", preset="mit_example", reverse=True,
+scene = sar.load_coffeecan_sar("towardswarehouse.wav", preset="mit_example", rail_direction="-x",
                                x_grid=np.arange(-25, 25, 0.1), y_grid=np.arange(5, 107, 0.05))
 image = sar.form_image(scene, "backprojection", window="hann")   # or "omega_k"
 ```
@@ -216,13 +219,27 @@ image = sar.form_image(scene, "backprojection", window="hann")   # or "omega_k"
 the first 0.25 s of each stop; RadarBench finds the same 55 rail positions as
 MIT's own script. What to expect is in the [SAR guide](../sar.md#real-data-mits-warehouse).
 
+**Which way did the cart go?** A WAV file only stores the stops in the order
+they were recorded; it does not say whether you pushed the cart left to right
+or right to left. RadarBench needs that to give each stop its position:
+`rail_direction="+x"` (the default) means the first stop was at the left end,
+`"-x"` means it was at the right end. A target is focused where the radar was
+closest to it, so the wrong choice gives a perfect left-right mirror image that
+still looks sharp. Use the direction you actually pushed the cart. To make the
+picture line up with MIT's published figure, use `"-x"`: MIT's script plots its
+cross-range axis the other way round (details in the
+[SAR guide](../sar.md#which-way-is-left-the-rail-direction)).
+
 ## What you learned
 
 * A moving antenna synthesises an aperture of length L; cross-range resolution
   is `lambda R / 2L`, range resolution `c / 2B`.
 * Backprojection (any path) and omega-k (straight rails) agree with each other
   and with theory.
-* A radially moving target is displaced by `-R v_r / V`; the displacement gives
-  its velocity.
+* A radially moving target is displaced by `-R v_r / V` (V signed: the shift
+  flips if the platform travels the other way); the displacement gives its
+  velocity.
+* A recording does not know which way the rail went; tell the loader
+  (`rail_direction`) or the image comes out mirrored left-right.
 * Path errors of a fraction of a wavelength blur the image; PGA estimates and
   removes them from the image itself.

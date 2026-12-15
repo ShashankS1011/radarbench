@@ -13,6 +13,23 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `radarbench.inject`: synthetic target injection. Add noise-free simulated targets (FMCW, pulsed, CW, stepped,
+  TDM-MIMO, PMCW) to a real recording, with strength set by SNR against the recording's own noise floor or by RCS
+  through the radar equation and an ADC scale calibrated from a corner reflector (`calibrate_adc_scale`); clipping
+  guard for int16/ADC-limited data; `InjectionRecord` (JSON) holds the exact injected truth; `score` reports
+  detection plus range AND velocity error against it. `from_external_cube` / `inject_echo` take raw baseband arrays
+  from other simulators as data only; `suggest_convention` checks their axis, conjugation and Doppler-sign
+  conventions from one known target. Injection guide and Tutorial 10.
+- Tracker: iterated EKF update (`iterations=10`) so tracked radial velocity is no worse than raw Doppler (it was
+  ~20x worse); per-detection `range_std`; continuous white-noise process noise; opt-in `motion="adaptive"` IMM that
+  improves noisy targets (radial velocity 18.7 -> 12.4 mm/s in the test bench).
+- README quickstart (tested), animated range-Doppler GIF, "Help test my radar" issue form, ROADMAP.md.
+- Studio: tracker motion `adaptive` in the chain menu, `--b motion=adaptive` in batch mode, with help text.
+  On the weak-target scenario it cuts radial-velocity error 5.37 -> 3.95 cm/s and range error 1.97 -> 1.68 cm.
+- `sar.load_coffeecan_sar(rail_direction="+x"|"-x")`: says which way the cart moved along the rail
+  (a recording can't tell). `"-x"` reproduces MIT's published warehouse image, which was previously mirrored.
+- `sar.Track.velocity_x`: signed platform velocity along x. `moving_target_shift` and
+  `radial_velocity_from_shift` now take signed velocity, so the shift flips correctly with travel direction.
 - `detection_theory`: exact detection probability for Swerling 0–4 targets
   (coherent and non-coherent integration), ROC curves, required SNR (exact and
   Shnidman), integration and fluctuation loss, binary M-of-N integration.

@@ -45,12 +45,14 @@ nav:
       - Reading a real recording: tutorials/07_real_recordings.md
       - Writing a Studio plug-in: tutorials/08_studio_plugin.md
       - Synthetic aperture radar (SAR): tutorials/09_sar.md
+      - Injecting synthetic targets: tutorials/10_injection.md
   - Guides:
       - Studio: studio.md
       - Devices and file formats: devices.md
       - Performance: performance.md
       - Coffee-can radar guide: coffeecan.md
       - SAR (from first principles): sar.md
+      - Synthetic target injection: injection.md
       - Detection theory: detection_theory.md
       - Waveforms and pulse compression: waveforms.md
       - Angle finding (first principles): angle_finding.md

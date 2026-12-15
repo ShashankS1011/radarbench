@@ -31,7 +31,14 @@ cross-range by
 
     delta_x = - R * v_r / V
 
--- the famous "train off the track" effect. :func:`moving_target_shift` gives the
+-- the famous "train off the track" effect. Why: the image puts every scatterer
+where its echo's range stops changing (zero Doppler). For a still scatterer that
+is the track position closest to it. For a receding one, the platform must
+already be moving *towards* it fast enough to cancel v_r, which happens
+``R v_r / V`` *before* the closest point, i.e. behind it along the direction of
+travel. So V here is the platform velocity along +x **with its sign**
+(:attr:`Track.velocity_x`): a platform travelling towards -x (V < 0) displaces
+the same target the opposite way. :func:`moving_target_shift` gives the
 prediction; :func:`radial_velocity_from_shift` inverts a measured shift into a
 velocity, which is how we check Doppler against truth in a SAR image.
 """
@@ -153,12 +160,18 @@ def angular_resolution(wavelength: float, delta_theta: float, window="rect") -> 
 
 
 def moving_target_shift(range_m: float, radial_velocity: float, platform_speed: float) -> float:
-    """Predicted cross-range displacement of a radially moving target: ``-R v_r / V`` (m)."""
+    """Predicted cross-range displacement of a radially moving target: ``-R v_r / V`` (m).
+
+    ``radial_velocity``: + = receding. ``platform_speed``: the platform's velocity along +x
+    *with its sign* (:attr:`Track.velocity_x`); pass a negative value for a platform that
+    travelled towards -x, and the predicted shift changes sign with it.
+    """
     return float(-range_m * radial_velocity / platform_speed)
 
 
 def radial_velocity_from_shift(shift_m: float, range_m: float, platform_speed: float) -> float:
-    """Invert :func:`moving_target_shift`: ``v_r = -shift * V / R`` (m/s, + = receding)."""
+    """Invert :func:`moving_target_shift`: ``v_r = -shift * V / R`` (m/s, + = receding;
+    V signed along +x, as there)."""
     return float(-shift_m * platform_speed / range_m)
 
 

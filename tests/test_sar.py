@@ -526,16 +526,22 @@ def test_close_pair_is_resolved_untapered_and_merged_by_a_hann_aperture():
 
 # ---------------------------------------------------------------- MIT's real recording (optional)
 
-MIT_DIR = os.environ.get("RADARBENCH_MIT_COFFEECAN_DIR")
+MIT_DIR = os.environ.get("RADARBENCH_MIT_COFFEECAN_DIR", "")
+# the variable names MIT's download folder (with sar_files/ inside, as tests/test_coffeecan.py expects);
+# a folder holding towardswarehouse.wav directly also works
+MIT_WAV = next((p for p in (Path(MIT_DIR) / "sar_files" / "towardswarehouse.wav",
+                            Path(MIT_DIR) / "towardswarehouse.wav") if MIT_DIR and p.is_file()), None)
+HAVE_MIT = MIT_WAV is not None
 
 
-@pytest.mark.skipif(not MIT_DIR, reason="set RADARBENCH_MIT_COFFEECAN_DIR to MIT's SAR files to run")
+@pytest.mark.skipif(not HAVE_MIT, reason="MIT's SAR files not found (set RADARBENCH_MIT_COFFEECAN_DIR)")
 def test_mit_warehouse_recording_matches_mits_published_image():
     """MIT OCW 'Build a Small Radar' (G. L. Charvat, CC BY-NC-SA): towardswarehouse.wav.
     Our backprojection reproduces the bright scatterers of MIT's final_image.jpg (positions read
-    off that figure, in feet; our image mirrored left-right, see docs/sar.md) and omega-k agrees."""
-    path = Path(MIT_DIR) / "towardswarehouse.wav"
-    sc = sar.load_coffeecan_sar(path, preset="mit_example", reverse=True,
+    off that figure, in feet) with rail_direction='-x', the choice that matches how MIT's script
+    plots cross-range (see docs/sar.md and tests/test_sar_direction.py), and omega-k agrees."""
+    path = MIT_WAV
+    sc = sar.load_coffeecan_sar(path, preset="mit_example", rail_direction="-x",
                                 x_grid=np.arange(-25, 25, 0.1), y_grid=np.arange(5, 107, 0.05))
     assert len(sc.raw) == 55  # MIT's processing also finds 55 rail positions
     ft = 0.3048

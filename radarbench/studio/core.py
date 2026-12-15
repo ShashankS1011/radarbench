@@ -238,7 +238,7 @@ class ChainSpec:
     range_window: str = "default"
     doppler_window: str = "hann"
     association: str = "gnn"  # tracker: how detections are assigned to tracks (gnn / jpda / nn)
-    motion: str = "cv"  # tracker: motion model (cv / ct / imm)
+    motion: str = "cv"  # tracker: motion model (cv / ct / imm / adaptive)
 
     def to_settings(self) -> PipelineSettings:
         """Translate to :class:`PipelineSettings` (registry names are passed through)."""
@@ -306,8 +306,8 @@ def parse_chain_arg(text: str | None, base: ChainSpec | None = None) -> ChainSpe
             raise ValueError(f"unknown chain key {key!r}; valid keys: {sorted(valid)}")
         if key == "association" and val not in ("gnn", "jpda", "nn"):
             raise ValueError("association must be gnn, jpda or nn")
-        if key == "motion" and val not in ("cv", "ct", "imm"):
-            raise ValueError("motion must be cv, ct or imm")
+        if key == "motion" and val not in ("cv", "ct", "imm", "adaptive"):
+            raise ValueError("motion must be cv, ct, imm or adaptive")
         if key in ("pfa", "os_k_frac"):
             setattr(spec, key, float(val))
         elif key in ("guard", "train"):
@@ -1828,7 +1828,10 @@ TRACKER_HELP = {
                "- cv: constant velocity (straight lines); good for cars on a road.\n"
                "- ct: constant turn rate; follows curves.\n"
                "- imm: runs several models at once and weights them by how well each explains the data; handles "
-               "objects that sometimes go straight and sometimes turn."),
+               "objects that sometimes go straight and sometimes turn.\n"
+               "- adaptive: also runs several models, including a very smooth one, so a steady but noisy "
+               "target's speed is averaged over several frames (more accurate than one measurement). Trade-off: "
+               "it reacts a frame or two late when an object suddenly speeds up or turns."),
 }
 
 

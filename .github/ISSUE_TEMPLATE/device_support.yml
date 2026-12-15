@@ -1,0 +1,91 @@
+name: Help test my radar
+description: Run RadarBench on a real radar's recording and tell us what came out. No radar expertise needed.
+title: "[device] <make and model>: "
+labels: [device support]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Every RadarBench reader was written from vendor documentation, and **none has yet been
+        checked against a real device's recording**. Your report is how that changes.
+
+        The most useful check is a *known target*: something at a distance you measured with a tape, ideally
+        moving at a speed you know (a person walking towards the radar, a fan blade, a car at a steady speed).
+        A radar measures two things: **range** (from how long the echo takes to return) and **radial velocity**
+        (from the Doppler shift, the echo's phase changing from chirp to chirp). Range can look perfect while
+        velocity is wrong (a wrong sign, or a speed that "wraps around"), so please report both if you can.
+        [Tutorial 7](https://github.com/fahmeddd/radarbench/blob/main/docs/tutorials/07_real_recordings.md)
+        shows how.
+  - type: input
+    id: device
+    attributes:
+      label: Radar make and model
+      description: Board or module name and, if you know it, the chip. Example "TI IWR6843ISK + DCA1000EVM".
+    validations:
+      required: true
+  - type: input
+    id: frequency
+    attributes:
+      label: Frequency
+      description: Carrier frequency, and sweep bandwidth if it sweeps. Example "77-81 GHz, 1.2 GHz sweep" or "24.125 GHz CW".
+    validations:
+      required: true
+  - type: dropdown
+    id: waveform
+    attributes:
+      label: Waveform
+      description: How the radar transmits. Not sure? Pick "Not sure" and tell us the model; we will work it out.
+      options:
+        - FMCW (frequency-swept chirps)
+        - TDM-MIMO FMCW (several transmitters taking turns)
+        - Pulsed
+        - CW Doppler (single tone, speed only)
+        - Other
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: File format
+      description: How the data was saved. Example "DCA1000 .bin", "SigMF", "WAV from a sound card", "vendor .npy", "ROS 2 bag".
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Radar settings
+      description: Paste the configuration file or the settings you used (chirp slope, samples per chirp, sample rate, chirps per frame, number of receivers). These set the range and velocity scales.
+      render: text
+  - type: input
+    id: recording
+    attributes:
+      label: Link to a sample recording
+      description: A short recording (a few frames is enough) on any file host. Only share data you have the right to share.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you run, and what happened?
+      description: The code or command you ran, and what came out (an error message, a plot, printed numbers).
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: truth
+    attributes:
+      label: Range AND velocity vs a known truth (if available)
+      description: |
+        What was really there, and what RadarBench measured. Positive velocity means moving away from the radar.
+        Example:
+          truth: corner reflector at 6.00 m, stationary; person walking towards the radar at about 1.2 m/s from 8 m
+          measured: 6.01 m, +0.00 m/s; 7.9 m, -1.18 m/s
+      placeholder: |
+        truth:    range ... m, velocity ... m/s
+        measured: range ... m, velocity ... m/s
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Output of  python -c "import sys, radarbench; print(sys.version, radarbench.__version__)"  and your OS.
+    validations:
+      required: true

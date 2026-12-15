@@ -34,6 +34,7 @@ print(f"range {d.range:.2f} m, velocity {d.velocity:+.2f} m/s, angle {d.angle_de
 | load data from your own radar | [Tutorial 7: reading a real recording](tutorials/07_real_recordings.md) and [supported radars](devices.md) |
 | test a new algorithm against the stock one | [Tutorial 8: writing a Studio plug-in](tutorials/08_studio_plugin.md) and the [Studio guide](studio.md) |
 | make sharp images by moving the radar (SAR: backprojection, omega-k, moving targets, autofocus) | [Tutorial 9: SAR](tutorials/09_sar.md) and the [SAR guide (from first principles)](sar.md) |
+| test a detector on real recordings with targets of known truth | [Tutorial 10: injecting synthetic targets](tutorials/10_injection.md) and the [injection guide](injection.md) |
 | pick the right angle-finding method (MUSIC, root-MUSIC, ESPRIT, IAA) and know its limit | [Angle finding (first principles)](angle_finding.md) |
 | build labelled datasets for machine learning | [Machine-learning datasets](ml.md) |
 | predict whether a target will be detected (Swerling, ROC, M-of-N) | [Detection theory](detection_theory.md) |

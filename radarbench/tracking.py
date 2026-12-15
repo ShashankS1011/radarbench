@@ -36,7 +36,9 @@ velocity::
     r = sqrt(x^2 + y^2),  theta = atan2(x, y),  vr = (x vx + y vy) / r
 
 These are non-linear in the state, so the *extended* Kalman filter (EKF)
-linearises them around the current estimate (the Jacobian ``H``). Including
+linearises them around the current estimate (the Jacobian ``H``), and the
+update is iterated (re-linearised at the new estimate until it settles) so
+that the track agrees with a precise Doppler measurement. Including
 ``vr`` matters: Doppler is usually the most precise thing a radar measures,
 and because the line of sight rotates as a target crosses, successive Doppler
 measurements reveal the cross-range velocity too.
@@ -186,8 +188,24 @@ def measurement_model(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _cv_q(dt: float, sigma_a: float) -> np.ndarray:
-    """Discrete white-noise-acceleration covariance for one axis (position, velocity)."""
-    return np.array([[dt**4 / 4, dt**3 / 2], [dt**3 / 2, dt**2]]) * sigma_a**2
+    """Process-noise covariance for one axis (position, velocity) over a step ``dt``.
+
+    The unknown acceleration is modelled as *continuous* white noise (Bar-Shalom
+    et al. 2001, sec. 6.2.2), scaled so that the velocity spread after one step is
+    ``sigma_a * dt``: position variance ``sigma_a^2 dt^4 / 3``, velocity variance
+    ``sigma_a^2 dt^2``, covariance ``sigma_a^2 dt^3 / 2``.
+
+    Why not the simpler "piecewise-constant" model (acceleration fixed during each
+    step, position variance ``dt^4 / 4``)? That one makes the position and velocity
+    kicks *perfectly* correlated: the only surprise it allows is "range moved by
+    exactly ``dt/2`` times the velocity change". A radar that measures range to
+    millimetres and Doppler to millimetres per second then sees any other mix
+    (a real target's acceleration changes during the step) as wildly unlikely, and
+    the gate throws the detection away while the target accelerates. With
+    continuous noise the two kicks are correlated by sqrt(3)/2, not 1, so every
+    combination stays possible.
+    """
+    return np.array([[dt**4 / 3, dt**3 / 2], [dt**3 / 2, dt**2]]) * sigma_a**2
 
 
 class MotionModel:
@@ -414,8 +432,9 @@ class Tracker:
     sigma_a : float
         Std of unmodelled acceleration, m/s^2 (larger = more agile targets).
     range_std, angle_std_deg, velocity_std : float
-        Measurement noise of a single detection. A detection's own
-        ``velocity_std`` (when the pipeline set it) overrides ``velocity_std``.
+        Measurement noise (1-sigma) of a detection that does not carry its own.
+        A detection's own ``range_std`` / ``angle_std_deg`` / ``velocity_std``
+        (the pipeline sets them from each detection's SNR) override these.
     gate : float
         Mahalanobis distance^2 threshold for a 3-component (range, angle,
         velocity) detection. 11.34 is the 99 % point of a chi-square with 3
@@ -440,9 +459,17 @@ class Tracker:
         assignments (exact enumeration per cluster; Fitzgerald's "cheap JPDA" if
         a cluster has more than ``jpda_max_hypotheses``). ``"nn"``: the old greedy
         closest-pair-first rule.
-    motion : {"cv", "ct", "imm"} or MotionModel or IMM
+    motion : {"cv", "ct", "imm", "adaptive"} or MotionModel or IMM
         ``"imm"`` = IMM of ConstantVelocity(sigma_a) and
-        ConstantTurn(sigma_a, turn_rate_std).
+        ConstantTurn(sigma_a, turn_rate_std). ``"adaptive"`` = IMM of a quiet
+        ConstantVelocity(sigma_a / 30), an agile ConstantVelocity(sigma_a) and
+        ConstantTurn(sigma_a / 3, turn_rate_std): it smooths the Doppler of a
+        steady target (the quiet model wins) and still follows accelerations and
+        turns (the other two take over). With the default ``"cv"`` and
+        ``sigma_a`` = 3 m/s^2 the velocity may change by 0.3 m/s per 0.1 s frame,
+        far more than a typical Doppler error, so the filter cannot average
+        Doppler noise away: tracked radial velocity then equals the raw Doppler,
+        no better and no worse. See docs/tracking.md.
     turn_rate_std : float
         Random-walk std of the turn rate in the "ct"/"imm" presets, rad/s/sqrt(s);
         also the initial turn-rate uncertainty (rad/s) when a model uses turn rate.
@@ -462,6 +489,14 @@ class Tracker:
         99 % gate). 0 switches the rule off.
     use_angle : bool
         False ignores angles (e.g. a single-channel radar that reports 0 deg).
+    second_order : bool
+        Add the second-order (curvature) terms of the radial-velocity equation to
+        the *predicted* measurement used for gating and track scoring.
+    iterations : int
+        Maximum passes of the iterated EKF update for range+angle tracks (it
+        stops early once the state stops moving). 1 = the plain EKF update.
+        Iterating makes the track's radial velocity agree with a precise Doppler
+        measurement instead of with a straight-line approximation of it.
     """
 
     def __init__(self, sigma_a: float = 3.0, range_std: float = 1.0, angle_std_deg: float = 1.5,
@@ -471,7 +506,7 @@ class Tracker:
                  turn_rate_std: float = 0.2, pd: float = 0.9, clutter_density: float = 1e-3,
                  birth_density: float | None = None, use_angle: bool = True, jpda_max_hypotheses: int = 20000,
                  keep_deleted: int = 1000, birth_exclusion_probability: float = 0.9999,
-                 second_order: bool = True):
+                 second_order: bool = True, iterations: int = 10):
         self.sigma_a = sigma_a
         self.range_std, self.angle_std, self.velocity_std = range_std, math.radians(angle_std_deg), velocity_std
         self.R = np.diag([range_std**2, self.angle_std**2, velocity_std**2])
@@ -496,6 +531,7 @@ class Tracker:
         self.jpda_max_hypotheses = jpda_max_hypotheses
         self.birth_exclusion_probability = birth_exclusion_probability
         self.second_order = second_order
+        self.iterations = max(1, int(iterations))
         self.tracks: list[Track] = []
         self.deleted_tracks: deque = deque(maxlen=keep_deleted)
         self.last_assignment: dict[int, int] = {}  # track id -> detection index (GNN / NN)
@@ -514,7 +550,10 @@ class Tracker:
             return IMM([ConstantTurn(self.sigma_a, self.turn_rate_std)])
         if motion == "imm":
             return IMM([ConstantVelocity(self.sigma_a), ConstantTurn(self.sigma_a, self.turn_rate_std)])
-        raise ValueError("motion must be 'cv', 'ct', 'imm', a MotionModel or an IMM")
+        if motion == "adaptive":
+            return IMM([ConstantVelocity(self.sigma_a / 30), ConstantVelocity(self.sigma_a),
+                        ConstantTurn(self.sigma_a / 3, self.turn_rate_std)])
+        raise ValueError("motion must be 'cv', 'ct', 'imm', 'adaptive', a MotionModel or an IMM")
 
     @staticmethod
     def clutter_density_from(false_alarms_per_frame: float, max_range: float, fov_deg: float,
@@ -540,8 +579,23 @@ class Tracker:
         return np.array([vals[c] for c in comps])
 
     def _r(self, det: Detection, comps) -> np.ndarray:
-        vs = det.velocity_std if det.velocity_std is not None else self.velocity_std
-        var = {"r": self.range_std**2, "a": self.angle_std**2, "v": vs**2}
+        """Measurement-noise covariance of one detection.
+
+        Range and velocity: the detection's own ``range_std`` / ``velocity_std``
+        when it has them (the pipeline sets them from the SNR, and they match the
+        real scatter: ``tests/test_core_v2.py``), else the tracker's
+        ``range_std`` / ``velocity_std``. A fixed, pessimistic value (1 m when the
+        radar measured 3 mm) makes the filter distrust good measurements and lag.
+        Angle: always the tracker's ``angle_std_deg``. The pipeline's
+        per-detection angle std is the estimator noise alone (~0.03 deg on a
+        strong target) and leaves out what else turns a bearing (array
+        calibration, the target moving across the beam during the dwell, a target
+        bigger than a point); trusting it made the bench's street-scene track
+        positions ~1.6x and 2-D velocities ~4x worse, so it is not used.
+        """
+        vs = det.velocity_std if det.velocity_std is not None and det.velocity_std > 0 else self.velocity_std
+        rs = det.range_std if det.range_std is not None and det.range_std > 0 else self.range_std
+        var = {"r": rs**2, "a": self.angle_std**2, "v": vs**2}
         return np.diag([var[c] for c in comps])
 
     @staticmethod
@@ -642,6 +696,50 @@ class Tracker:
             y[k] = _wrap(y[k])
         return y, h, s
 
+    def _iterated_update(self, x: np.ndarray, p: np.ndarray, det: Detection, comps):
+        """Iterated EKF update (Bar-Shalom et al. 2001, ch. 10; Bell & Cathey 1993).
+
+        The plain EKF draws the tangent of ``h`` at the *predicted* state and
+        jumps along it. Radial velocity ``vr = (x vx + y vy) / r`` is strongly
+        curved there while the cross-range velocity is still unknown: the jump
+        also moves the position sideways, which turns the line of sight, so the
+        updated track's own ``vr`` no longer equals the Doppler it was just given
+        (off by ~0.1 m/s on a 3 mm/s measurement in the first frames). Iterating
+        re-draws the tangent at the updated state until the state stops moving
+        (Gauss-Newton on prediction misfit + measurement misfit), so the track
+        agrees with a precise Doppler measurement instead of with a straight-line
+        approximation of it. Each pass:
+
+            H_i = dh/dx at x_i,   K_i = P H_i^T (H_i P H_i^T + R)^-1
+            x_{i+1} = x + K_i (z - h(x_i) - H_i (x - x_i))
+
+        (the first pass is exactly the plain EKF). No second-order terms here:
+        they describe how the *prediction* spreads through the curvature, which
+        the gate and the likelihood still use, while the iteration follows the
+        curvature itself. Returns ``(x_new, K, H, R)`` of the last pass.
+        """
+        z, r = self._z(det, comps), self._r(det, comps)
+        xi = x
+        for _ in range(self.iterations):
+            zp, h = self._h("xy", xi, comps)
+            y = z - zp - h @ (x - xi)
+            if "a" in comps:
+                ia = comps.index("a")
+                y[ia] = _wrap(y[ia])
+            k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
+            xn = x + k @ y
+            step = float(np.max(np.abs(xn - xi)))
+            xi = xn
+            if step < 1e-9 * (1.0 + float(np.max(np.abs(xn)))):
+                break
+        if self.second_order:
+            # The covariance still has to admit what the linearisation leaves out:
+            # gain and covariance at the final point use R + the curvature spread.
+            _, h = self._h("xy", xi, comps)
+            r = r + self._second_order("xy", xi, p, comps)[1]
+            k = p @ h.T @ np.linalg.inv(h @ p @ h.T + r)
+        return xi, k, h, r
+
     def _usable(self, tr: Track, det_comps) -> tuple:
         return tuple(c for c in _KIND_COMPS[tr.kind] if c in det_comps)
 
@@ -664,10 +762,13 @@ class Tracker:
             r = s - h @ p @ h.T
             if len(items) == 1 and beta0 == 0.0:
                 y = ys[0]
+                lik[j] = _gauss(float(y @ s_inv @ y), s)  # how well the prediction foresaw it
+                if tr.kind == "xy" and self.iterations > 1:
+                    tr._xs[j], k, h, r = self._iterated_update(x, p, items[0][1], items[0][2])
+                else:
+                    tr._xs[j] = x + k @ y
                 i_kh = np.eye(len(x)) - k @ h
-                tr._xs[j] = x + k @ y
                 tr._ps[j] = i_kh @ p @ i_kh.T + k @ r @ k.T  # Joseph form: stays symmetric/positive
-                lik[j] = _gauss(float(y @ s_inv @ y), s)
             else:
                 betas = np.array([b for b, _, _ in items])
                 yc = sum(b * y for b, y in zip(betas, ys))
