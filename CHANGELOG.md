@@ -13,6 +13,7 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `cfar_1d(..., method="log")`, `log_cfar_2d`, and built-in pipeline stage `cfar_method="log"` (log-CFAR / geometric-mean CFAR on log-detected power).
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.
