@@ -13,6 +13,7 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- Tutorial 1 (`docs/tutorials/01_first_frame.md` and `notebooks/01_first_frame.ipynb`): section 6.5 "Try it yourself" hands-on resolution exercise for range bandwidth and chirp count.
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.
