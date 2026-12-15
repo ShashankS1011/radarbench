@@ -13,6 +13,7 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `simulate_frame` now emits a `UserWarning` when a target's speed exceeds `wf.max_velocity`, explaining the Doppler phase wrap and the aliased speed `v - 2*v_max*round(v / (2*v_max))`.
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.
