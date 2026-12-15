@@ -9,6 +9,7 @@ only fix bugs.
 ## [Unreleased]
 
 ### Changed
+- `radarbench.report()` now places units in every range, velocity, and angle column header (`range bias (m)`, `range rms (m)`, `vel bias (m/s)`, `vel rms (m/s)`, `ang rms (deg)`), prints plain aligned numbers in rows, and accepts `explain: bool = True` to include a three-line legend for `Pd`, `bias`, and `rms`.
 - **Renamed from RadarForge to RadarBench** (package `radarbench`, repo `fahmeddd/radarbench`). Recordings
   saved under the previous names still open.
 
