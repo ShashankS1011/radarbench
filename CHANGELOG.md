@@ -13,6 +13,7 @@ only fix bugs.
   saved under the previous names still open.
 
 ### Added
+- `plot_range_doppler(..., truth=...)` in `radarbench/plotting.py` to overlay ground-truth targets, labels, matched error lines, and CW truth velocity lines.
 - `radarbench.clutter`: ground (constant-gamma), sea (NRL 2012 by sea state) and rain clutter as simulator effects,
   with Rayleigh/Weibull/log-normal/K statistics, internal-motion Doppler spectra (Gaussian, Billingsley), platform
   motion, radar-equation CNR predictions, MTI improvement factor and CA-CFAR false-alarm rate in K clutter.
